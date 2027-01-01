@@ -111,6 +111,9 @@ func (s *WorkflowPlatformServer) SaveWorkflowDraft(
 		}
 		return s.createInitialWorkflowDraft(ctx, wfID, ns, proj, actor, &draftSpec, lookup)
 	}
+	if authErr := s.authorizeNamespaceProject(ctx, existing.Namespace, existing.Project, auth.ActionWrite, auth.ResourcePipelines); authErr != nil {
+		return nil, connect.NewError(connect.CodePermissionDenied, authErr)
+	}
 
 	return s.updateExistingWorkflowDraft(ctx, existing, cm, req.Msg.GetExpectedRevision(), &draftSpec, actor, lookup)
 }
@@ -316,12 +319,11 @@ func (s *WorkflowPlatformServer) buildPublishedActionLookup(ctx context.Context,
 	}
 	byKey := make(map[string]*workflows.ActionVersion)
 	for i := range list.Items {
-		raw := list.Items[i].Data[workflowActionPayloadKey]
-		if strings.TrimSpace(raw) == "" {
+		rec, ok := decodeActionConfigMap(&list.Items[i])
+		if !ok {
 			continue
 		}
-		var rec workflows.ActionRecord
-		if err := json.Unmarshal([]byte(raw), &rec); err != nil {
+		if s.authorizeNamespaceProject(ctx, rec.Namespace, rec.Project, auth.ActionRead, auth.ResourcePipelines) != nil {
 			continue
 		}
 		for j := range rec.PublishedVersions {

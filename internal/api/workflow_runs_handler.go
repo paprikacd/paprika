@@ -109,7 +109,7 @@ func (s *PaprikaServer) CreateWorkflowRun(
 		return nil, connect.NewError(connect.CodePermissionDenied, authErr)
 	}
 
-	store, cmByRunID, err := s.hydrateNamespaceRunStore(ctx, ns)
+	store, cmByRunID, err := s.hydrateNamespaceRunStore(ctx, ns, proj)
 	if err != nil {
 		return nil, err
 	}
@@ -117,6 +117,9 @@ func (s *PaprikaServer) CreateWorkflowRun(
 	res, err := store.SubmitTrigger(submitReq)
 	if err != nil {
 		return nil, mapWorkflowRunError(err)
+	}
+	if authErr := s.authorizeNamespaceProject(ctx, res.Run.Namespace, res.Run.Project, auth.ActionWrite, auth.ResourcePipelines); authErr != nil {
+		return nil, connect.NewError(connect.CodePermissionDenied, authErr)
 	}
 	if err := s.persistWorkflowRunConfigMap(ctx, res.Run, cmByRunID[res.Run.RunID]); err != nil {
 		return nil, err
@@ -292,7 +295,7 @@ func (s *PaprikaServer) listAuthorizedWorkflowRuns(ctx context.Context, ns, proj
 	return out, nil
 }
 
-func (s *PaprikaServer) hydrateNamespaceRunStore(ctx context.Context, ns string) (*workflows.RunStore, map[string]*corev1.ConfigMap, error) {
+func (s *PaprikaServer) hydrateNamespaceRunStore(ctx context.Context, ns, proj string) (*workflows.RunStore, map[string]*corev1.ConfigMap, error) {
 	store, err := workflows.OpenRunStore(workflows.RunStoreOptions{
 		Now:     s.now,
 		Journal: s.executionJournal,
@@ -307,10 +310,18 @@ func (s *PaprikaServer) hydrateNamespaceRunStore(ctx context.Context, ns string)
 	}
 	for i := range cms.Items {
 		cm := cms.Items[i].DeepCopy()
-		if run, ok := decodeWorkflowRunConfigMap(cm); ok {
-			store.UpsertRun(run)
-			cmByRunID[run.RunID] = cm
+		run, ok := decodeWorkflowRunConfigMap(cm)
+		if !ok {
+			continue
 		}
+		if proj != "" && run.Project != proj {
+			continue
+		}
+		if s.authorizeNamespaceProject(ctx, run.Namespace, run.Project, auth.ActionRead, auth.ResourcePipelines) != nil {
+			continue
+		}
+		store.UpsertRun(run)
+		cmByRunID[run.RunID] = cm
 	}
 	return store, cmByRunID, nil
 }

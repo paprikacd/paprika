@@ -2,12 +2,15 @@ package insights
 
 import (
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"net/http"
 	"time"
 
 	insightsv1 "github.com/benebsworth/paprika/internal/api/paprika/insights/v1"
 )
+
+var errProjectScopeForbidden = errors.New("dashboard belongs to a project outside your Insights permissions")
 
 // headerManagedAt is the response header that carries when a managed thing was last applied.
 const headerManagedAt = "Paprika-Managed-At"
@@ -123,10 +126,25 @@ func (s *Server) releaseOwnership(kind, id string, lookup func() error, fail fun
 // releaseDashboardOwnership makes a managed dashboard ordinary again. It answers 204 whether or not there was a record.
 func (s *Server) releaseDashboardOwnership(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
+	scope := parseInsightsProjectScope(r)
 	s.releaseOwnership(ownershipDashboards, id, func() error {
-		_, _, err := s.store.Get(id)
-		return err
-	}, storeError).replay(w)
+		doc, _, err := s.store.Get(id)
+		if err != nil {
+			return err
+		}
+		if !scope.allowsDocument(doc) {
+			return errProjectScopeForbidden
+		}
+		return nil
+	}, dashboardOwnershipStoreError).replay(w)
+}
+
+func dashboardOwnershipStoreError(w http.ResponseWriter, err error) {
+	if errors.Is(err, errProjectScopeForbidden) {
+		writeError(w, http.StatusForbidden, err.Error())
+		return
+	}
+	storeError(w, err)
 }
 
 // releaseSavedQueryOwnership makes a managed saved query ordinary again.

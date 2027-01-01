@@ -88,14 +88,11 @@ func (s *IntelligenceServer) UpsertIncidentCase(
 	if authErr := s.authorizeNamespaceProject(ctx, c.Scope.Namespace, c.Scope.Project, auth.ActionWrite, auth.ResourcePipelines); authErr != nil {
 		return nil, connect.NewError(connect.CodePermissionDenied, authErr)
 	}
-	s.mergeExistingIncidentHistory(ctx, &c)
-	if len(c.Revisions) == 0 || strings.TrimSpace(req.Msg.GetMaterialChangeReason()) != "" {
-		if _, err := intelligence.AppendCaseRevision(&c, resolveAuditActor(ctx, req.Msg.GetActor()), req.Msg.GetMaterialChangeReason(), s.now().UTC()); err != nil {
-			return nil, mapIncidentDomainError(err)
-		}
+	if err := s.mergeExistingIncidentHistory(ctx, &c); err != nil {
+		return nil, err
 	}
-	if err := intelligence.ValidateIncidentCase(&c); err != nil {
-		return nil, mapIncidentDomainError(err)
+	if err := s.finalizeIncidentCaseForSave(ctx, &c, req.Msg.GetActor(), req.Msg.GetMaterialChangeReason()); err != nil {
+		return nil, err
 	}
 	if err := s.saveIncidentCaseConfigMap(ctx, &c); err != nil {
 		return nil, err
@@ -103,6 +100,22 @@ func (s *IntelligenceServer) UpsertIncidentCase(
 	return connect.NewResponse(&intelligencev1.UpsertIncidentCaseResponse{
 		IncidentCase: toProtoIncidentCaseDetail(&c),
 	}), nil
+}
+
+func (s *IntelligenceServer) finalizeIncidentCaseForSave(
+	ctx context.Context,
+	c *intelligence.IncidentCase,
+	actor, reason string,
+) error {
+	if len(c.Revisions) == 0 || strings.TrimSpace(reason) != "" {
+		if _, err := intelligence.AppendCaseRevision(c, resolveAuditActor(ctx, actor), reason, s.now().UTC()); err != nil {
+			return mapIncidentDomainError(err)
+		}
+	}
+	if err := intelligence.ValidateIncidentCase(c); err != nil {
+		return mapIncidentDomainError(err)
+	}
+	return nil
 }
 
 func normalizeIncidentCaseDefaults(c *intelligence.IncidentCase, now time.Time) {
@@ -121,15 +134,30 @@ func normalizeIncidentCaseDefaults(c *intelligence.IncidentCase, now time.Time) 
 	}
 }
 
-func (s *IntelligenceServer) mergeExistingIncidentHistory(ctx context.Context, c *intelligence.IncidentCase) {
+func (s *IntelligenceServer) mergeExistingIncidentHistory(ctx context.Context, c *intelligence.IncidentCase) error {
+	if strings.TrimSpace(c.CaseID) == "" {
+		return nil
+	}
 	existing, _, err := s.loadIncidentCaseConfigMap(ctx, c.Scope.Namespace, c.CaseID)
-	if err != nil || existing == nil {
-		return
+	if err != nil {
+		if connect.CodeOf(err) == connect.CodeNotFound {
+			return nil
+		}
+		return err
+	}
+	if existing == nil {
+		return nil
+	}
+	existingNS := defaultActionNamespace(existing.Scope.Namespace)
+	existingProj := defaultActionProject(existing.Scope.Project)
+	if authErr := s.authorizeNamespaceProject(ctx, existingNS, existingProj, auth.ActionWrite, auth.ResourcePipelines); authErr != nil {
+		return connect.NewError(connect.CodePermissionDenied, authErr)
 	}
 	c.CreatedAt = existing.CreatedAt
 	if len(c.Revisions) < len(existing.Revisions) {
 		c.Revisions = existing.Revisions
 	}
+	return nil
 }
 
 // DispatchHypothesisTest dispatches ONLY a scoped registered read-only diagnostic action and records

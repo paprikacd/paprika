@@ -24,12 +24,7 @@ func (s *WorkflowPlatformServer) GetRunInspector(
 		return nil, err
 	}
 
-	var defRec *workflows.WorkflowDefinitionRecord
-	if wfID := strings.TrimSpace(run.PinnedWorkflow.WorkflowID); wfID != "" {
-		if loaded, _, loadErr := s.loadWorkflowDefConfigMap(ctx, ns, wfID); loadErr == nil {
-			defRec = loaded
-		}
-	}
+	defRec := s.loadAuthorizedWorkflowDefForRun(ctx, ns, run.PinnedWorkflow.WorkflowID)
 
 	effects := s.loadRunEffectReceipts(ctx, ns, run.Project, run.RunID)
 	linked := s.collectRunLinkedArtifacts(ctx, run)
@@ -77,7 +72,7 @@ func (s *WorkflowPlatformServer) ForkWorkflowRun(
 	if err != nil {
 		return nil, err
 	}
-	store, _, err := s.hydrateNamespaceRunStore(ctx, ns)
+	store, _, err := s.hydrateNamespaceRunStore(ctx, ns, source.Project)
 	if err != nil {
 		return nil, err
 	}
@@ -108,12 +103,7 @@ func (s *WorkflowPlatformServer) PromoteRunToTemplateDraft(
 	if err != nil {
 		return nil, err
 	}
-	var sourceDef *workflows.WorkflowDefinitionRecord
-	if wfID := strings.TrimSpace(source.PinnedWorkflow.WorkflowID); wfID != "" {
-		if loaded, _, loadErr := s.loadWorkflowDefConfigMap(ctx, ns, wfID); loadErr == nil {
-			sourceDef = loaded
-		}
-	}
+	sourceDef := s.loadAuthorizedWorkflowDefForRun(ctx, ns, source.PinnedWorkflow.WorkflowID)
 	promo, promoErr := workflows.PromoteRunToTemplateDraft(
 		source,
 		sourceDef,
@@ -138,6 +128,24 @@ func (s *WorkflowPlatformServer) PromoteRunToTemplateDraft(
 		BoundaryNotice:  promo.BoundaryNotice,
 		Definition:      toProtoWorkflowDefinitionDetail(&defCopy),
 	}), nil
+}
+
+func (s *WorkflowPlatformServer) loadAuthorizedWorkflowDefForRun(
+	ctx context.Context,
+	ns, wfID string,
+) *workflows.WorkflowDefinitionRecord {
+	id := strings.TrimSpace(wfID)
+	if id == "" {
+		return nil
+	}
+	loaded, _, loadErr := s.loadWorkflowDefConfigMap(ctx, ns, id)
+	if loadErr != nil {
+		return nil
+	}
+	if s.authorizeNamespaceProject(ctx, loaded.Namespace, loaded.Project, auth.ActionRead, auth.ResourcePipelines) != nil {
+		return nil
+	}
+	return loaded
 }
 
 func (s *WorkflowPlatformServer) loadAuthorizedRunForInspector(

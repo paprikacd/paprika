@@ -5,9 +5,11 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"connectrpc.com/connect"
 	"github.com/stretchr/testify/require"
+	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
@@ -18,11 +20,16 @@ import (
 	corev1alpha1 "github.com/benebsworth/paprika/api/core/v1alpha1"
 	pipelinesv1alpha1 "github.com/benebsworth/paprika/api/pipelines/v1alpha1"
 	"github.com/benebsworth/paprika/internal/api/auth"
+	intelligencev1 "github.com/benebsworth/paprika/internal/api/paprika/intelligence/v1"
 	streamv1 "github.com/benebsworth/paprika/internal/api/paprika/stream/v1"
 	paprikav1 "github.com/benebsworth/paprika/internal/api/paprika/v1"
 	"github.com/benebsworth/paprika/internal/api/paprika/v1/v1connect"
+	workflowsv1 "github.com/benebsworth/paprika/internal/api/paprika/workflows/v1"
+	"github.com/benebsworth/paprika/internal/clock"
 	"github.com/benebsworth/paprika/internal/fleet"
+	"github.com/benebsworth/paprika/internal/intelligence"
 	"github.com/benebsworth/paprika/internal/stream"
+	"github.com/benebsworth/paprika/internal/workflows"
 )
 
 func TestSavedQueryWriteEnforcesGlobalAndExistingScope(t *testing.T) {
@@ -272,3 +279,226 @@ func TestGetObservabilityProviderTypeRejectsPathTraversal(t *testing.T) {
 
 // Verify client.Object is unused-free via compile assertion.
 var _ client.Object = (*clustersv1alpha1.Cluster)(nil)
+
+func newTwoProjectSecurityFixture(t *testing.T) (*PaprikaServer, *WorkflowPlatformServer, *IntelligenceServer, func(string) context.Context) {
+	t.Helper()
+	scheme := runtime.NewScheme()
+	require.NoError(t, corev1.AddToScheme(scheme))
+	require.NoError(t, corev1alpha1.AddToScheme(scheme))
+	require.NoError(t, pipelinesv1alpha1.AddToScheme(scheme))
+
+	ownProj := &corev1alpha1.AppProject{
+		ObjectMeta: metav1.ObjectMeta{Namespace: roleTestNamespace, Name: "own"},
+		Spec: corev1alpha1.AppProjectSpec{
+			Roles: []corev1alpha1.AppProjectRole{
+				{Name: "own-writers", Actions: []string{"read", "write"}, Subjects: []string{"alice"}},
+			},
+		},
+	}
+	payProj := &corev1alpha1.AppProject{
+		ObjectMeta: metav1.ObjectMeta{Namespace: roleTestNamespace, Name: "payments"},
+		Spec: corev1alpha1.AppProjectSpec{
+			Roles: []corev1alpha1.AppProjectRole{
+				{Name: "pay-writers", Actions: []string{"read", "write"}, Subjects: []string{"bob"}},
+			},
+		},
+	}
+	cl := fake.NewClientBuilder().WithScheme(scheme).WithObjects(ownProj, payProj).Build()
+	authorizer, err := auth.BuildAuthorizer(auth.Config{Enabled: true}, cl)
+	require.NoError(t, err)
+
+	now := time.Date(2026, 12, 14, 10, 0, 0, 0, time.UTC)
+	base := NewPaprikaServer(cl, nil, WithAuthorizer(authorizer), WithClock(clock.NewFake(now)))
+	as := func(who string) context.Context {
+		return auth.WithPrincipal(context.Background(), &auth.Principal{Subject: who})
+	}
+	return base, NewWorkflowPlatformServer(base), NewIntelligenceServer(base), as
+}
+
+func TestIncidentCaseUpsertRejectsCrossProjectOverwriteAndHistoryLeak(t *testing.T) {
+	t.Parallel()
+	_, _, intel, as := newTwoProjectSecurityFixture(t)
+
+	seed := intelligence.BuildINC284SyntheticCase(time.Date(2026, 12, 14, 10, 0, 0, 0, time.UTC))
+	seed.CaseID = "INC-PAY-SECRET"
+	seed.Scope.Namespace = roleTestNamespace
+	seed.Scope.Project = "payments"
+
+	_, err := intel.UpsertIncidentCase(as("bob"), connect.NewRequest(&intelligencev1.UpsertIncidentCaseRequest{
+		IncidentCase: toProtoIncidentCaseDetail(&seed),
+	}))
+	require.NoError(t, err)
+
+	// alice (project "own" writer) attempts to overwrite/hijack bob's case by reusing its case_id.
+	hijack := seed
+	hijack.Scope.Project = "own"
+	hijack.Title = "Hijacked"
+	hijack.Revisions = nil
+	_, err = intel.UpsertIncidentCase(as("alice"), connect.NewRequest(&intelligencev1.UpsertIncidentCaseRequest{
+		IncidentCase: toProtoIncidentCaseDetail(&hijack),
+	}))
+	require.Equal(t, connect.CodePermissionDenied, connect.CodeOf(err))
+
+	// Bob's original incident case must remain intact in project "payments".
+	got, err := intel.GetIncidentCase(as("bob"), connect.NewRequest(&intelligencev1.GetIncidentCaseRequest{
+		Namespace: roleTestNamespace, CaseId: "INC-PAY-SECRET",
+	}))
+	require.NoError(t, err)
+	require.Equal(t, "payments", got.Msg.GetIncidentCase().GetScope().GetProject())
+	require.NotEqual(t, "Hijacked", got.Msg.GetIncidentCase().GetTitle())
+}
+
+func TestAgentOpsBoardAndTemplateDraftEnforceProjectIsolation(t *testing.T) {
+	t.Parallel()
+	_, _, intel, as := newTwoProjectSecurityFixture(t)
+
+	// Persist a payments-owned AgentOps board.
+	payBoard := intelligence.AgentOpsSupervisionBoard{
+		BoardID:        "board-secret-payments",
+		IncidentCaseID: "INC-PAY-BOARD",
+	}
+	require.NoError(t, intel.saveJSONConfigMap(as("bob"), roleTestNamespace, "payments",
+		agentOpsConfigMapName("INC-PAY-BOARD"), agentOpsKindValue, agentOpsPayloadKey, &payBoard))
+
+	// alice in project "own" must NOT read bob's persisted AgentOps board.
+	ownResp, err := intel.GetAgentOpsBoard(as("alice"), connect.NewRequest(&intelligencev1.GetAgentOpsBoardRequest{
+		Namespace: roleTestNamespace, Project: "own", IncidentCaseId: "INC-PAY-BOARD",
+	}))
+	require.NoError(t, err)
+	require.NotEqual(t, "board-secret-payments", ownResp.Msg.GetBoard().GetBoardId())
+
+	// alice must NOT overwrite bob's persisted ConfigMap (AgentOps board or template draft).
+	err = intel.saveJSONConfigMap(as("alice"), roleTestNamespace, "own",
+		agentOpsConfigMapName("INC-PAY-BOARD"), agentOpsKindValue, agentOpsPayloadKey,
+		&intelligence.AgentOpsSupervisionBoard{BoardID: "hijacked", IncidentCaseID: "INC-PAY-BOARD"})
+	require.Equal(t, connect.CodePermissionDenied, connect.CodeOf(err))
+
+	// Bob still reads his intact board.
+	bobResp, err := intel.GetAgentOpsBoard(as("bob"), connect.NewRequest(&intelligencev1.GetAgentOpsBoardRequest{
+		Namespace: roleTestNamespace, Project: "payments", IncidentCaseId: "INC-PAY-BOARD",
+	}))
+	require.NoError(t, err)
+	require.Equal(t, "board-secret-payments", bobResp.Msg.GetBoard().GetBoardId())
+}
+
+func TestWorkflowActionDraftAndPublishRejectCrossProjectIDOR(t *testing.T) {
+	t.Parallel()
+	base, _, _, as := newTwoProjectSecurityFixture(t)
+
+	spec := toProtoWorkflowActionSpec(&workflows.BuiltinActions(roleTestNamespace, "payments")[0].PublishedVersions[1].Spec)
+	spec.ActionId = "pay-restart"
+	spec.Title = "Payments private action"
+
+	// bob creates a draft action in project "payments".
+	saved, err := base.SaveWorkflowActionDraft(as("bob"), connect.NewRequest(&paprikav1.SaveWorkflowActionDraftRequest{
+		Namespace: roleTestNamespace, Project: "payments", ActionId: "pay-restart", Spec: spec,
+	}))
+	require.NoError(t, err)
+
+	// alice (project "own") cannot overwrite or publish bob's action by sending project="own".
+	_, err = base.SaveWorkflowActionDraft(as("alice"), connect.NewRequest(&paprikav1.SaveWorkflowActionDraftRequest{
+		Namespace: roleTestNamespace, Project: "own", ActionId: "pay-restart",
+		ExpectedRevision: saved.Msg.GetAction().GetRevision(), Spec: spec,
+	}))
+	require.Equal(t, connect.CodePermissionDenied, connect.CodeOf(err))
+
+	_, err = base.PublishWorkflowActionVersion(as("alice"), connect.NewRequest(&paprikav1.PublishWorkflowActionVersionRequest{
+		Namespace: roleTestNamespace, Project: "own", ActionId: "pay-restart",
+		ExpectedRevision: saved.Msg.GetAction().GetRevision(),
+	}))
+	require.Equal(t, connect.CodePermissionDenied, connect.CodeOf(err))
+}
+
+func TestWorkflowDraftAndInspectorRejectCrossProjectIDORAndExfiltration(t *testing.T) {
+	t.Parallel()
+	base, wfSrv, _, as := newTwoProjectSecurityFixture(t)
+
+	bobDraft := sampleWorkflowDraftProto()
+	bobDraft.Title = "Payments Secret Workflow"
+	_, err := wfSrv.SaveWorkflowDraft(as("bob"), connect.NewRequest(&workflowsv1.SaveWorkflowDraftRequest{
+		Namespace: roleTestNamespace, Project: "payments", WorkflowId: "pay-wf", Draft: bobDraft,
+	}))
+	require.NoError(t, err)
+
+	// alice cannot overwrite or read bob's workflow via SaveWorkflowDraft (even with stale revision).
+	aliceDraft := sampleWorkflowDraftProto()
+	aliceDraft.Title = "Hijack"
+	_, err = wfSrv.SaveWorkflowDraft(as("alice"), connect.NewRequest(&workflowsv1.SaveWorkflowDraftRequest{
+		Namespace: roleTestNamespace, Project: "own", WorkflowId: "pay-wf", ExpectedRevision: 99, Draft: aliceDraft,
+	}))
+	require.Equal(t, connect.CodePermissionDenied, connect.CodeOf(err))
+
+	// alice creates a run in project "own" referencing bob's workflow_id "pay-wf".
+	runResp, err := base.CreateWorkflowRun(as("alice"), connect.NewRequest(&paprikav1.CreateWorkflowRunRequest{
+		Namespace: roleTestNamespace, Project: "own", Application: "web",
+		PinnedWorkflow: &paprikav1.PinnedWorkflowVersionProto{WorkflowId: "pay-wf", Version: 1, Digest: "sha256:x"},
+		Trigger:        &paprikav1.WorkflowTriggerDeliveryProto{SourceEventId: "evt-a", TriggerId: "trig-a"},
+		Steps:          []*paprikav1.WorkflowStepDefProto{{Name: "step1", Kind: "action", ActionId: "noop"}},
+	}))
+	require.NoError(t, err)
+
+	// Neither GetRunInspector nor PromoteRunToTemplateDraft may leak bob's "pay-wf" graph nodes/title.
+	insp, err := wfSrv.GetRunInspector(as("alice"), connect.NewRequest(&workflowsv1.GetRunInspectorRequest{
+		Namespace: roleTestNamespace, RunId: runResp.Msg.GetRun().GetRunId(),
+	}))
+	require.NoError(t, err)
+	for _, n := range insp.Msg.GetNodes() {
+		require.NotEqual(t, "incident-trigger", n.GetStepName())
+		require.NotEqual(t, "Release diff", n.GetTitle())
+	}
+
+	promo, err := wfSrv.PromoteRunToTemplateDraft(as("alice"), connect.NewRequest(&workflowsv1.PromoteRunToTemplateDraftRequest{
+		Namespace: roleTestNamespace, SourceRunId: runResp.Msg.GetRun().GetRunId(), DraftWorkflowId: "alice-promoted",
+	}))
+	require.NoError(t, err)
+	for _, n := range promo.Msg.GetDefinition().GetDraft().GetNodes() {
+		require.NotEqual(t, "collect-diff", n.GetId())
+	}
+}
+
+func TestCreateWorkflowRunIsolatesDeduplicationAndCoalescingAcrossProjects(t *testing.T) {
+	t.Parallel()
+	base, _, _, as := newTwoProjectSecurityFixture(t)
+
+	makeReq := func(project string) *paprikav1.CreateWorkflowRunRequest {
+		return &paprikav1.CreateWorkflowRunRequest{
+			Namespace:   roleTestNamespace,
+			Project:     project,
+			Application: "shared-app",
+			PinnedWorkflow: &paprikav1.PinnedWorkflowVersionProto{
+				WorkflowId: "wf-shared", Version: 1, Digest: "sha256:wf1",
+			},
+			TriggerPolicy: &paprikav1.WorkflowTriggerPolicyProto{
+				IncidentCoalescing:  "coalesce_open",
+				ResourceConcurrency: "forbid_overlap",
+				ResourceLockKey:     "Deployment/shop/shared",
+			},
+			Trigger: &paprikav1.WorkflowTriggerDeliveryProto{
+				SourceEventId: "evt-shared", TriggerId: "trig-shared", IncidentId: "INC-SHARED", ResourceKey: "Deployment/shop/shared",
+			},
+			Steps: []*paprikav1.WorkflowStepDefProto{
+				{Name: "step1", Kind: "action", ActionId: "noop"},
+			},
+		}
+	}
+
+	bobRun, err := base.CreateWorkflowRun(as("bob"), connect.NewRequest(makeReq("payments")))
+	require.NoError(t, err)
+	require.Equal(t, "payments", bobRun.Msg.GetRun().GetProject())
+
+	// alice submits identical source_event_id, trigger_id, incident_id, and resource_lock_key in project "own".
+	// It must create an isolated run in "own" and NEVER deduplicate, coalesce, or block against "payments".
+	aliceRun, err := base.CreateWorkflowRun(as("alice"), connect.NewRequest(makeReq("own")))
+	require.NoError(t, err)
+	require.Equal(t, "own", aliceRun.Msg.GetRun().GetProject())
+	require.False(t, aliceRun.Msg.GetDeduplicated())
+	require.False(t, aliceRun.Msg.GetCoalesced())
+	require.NotEqual(t, bobRun.Msg.GetRun().GetRunId(), aliceRun.Msg.GetRun().GetRunId())
+
+	// Verify bob's run was not mutated with any coalesced trigger from alice.
+	bobGot, err := base.GetWorkflowRun(as("bob"), connect.NewRequest(&paprikav1.GetWorkflowRunRequest{
+		Namespace: roleTestNamespace, RunId: bobRun.Msg.GetRun().GetRunId(),
+	}))
+	require.NoError(t, err)
+	require.Empty(t, bobGot.Msg.GetRun().GetCoalescedTriggers())
+}

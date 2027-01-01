@@ -80,4 +80,34 @@ func TestDashboardProjectSchemaAndScopeEnforcement(t *testing.T) {
 	require.Equal(t, http.StatusForbidden, request(t, s.Handler(), http.MethodDelete, "/api/dashboards/bill-slo", nil, payHeaders).Code)
 	require.Equal(t, http.StatusForbidden, request(t, s.Handler(), http.MethodDelete, "/api/dashboards/fleet", nil, payHeaders).Code)
 	require.Equal(t, http.StatusNoContent, request(t, s.Handler(), http.MethodDelete, "/api/dashboards/pay-lat", nil, payHeaders).Code)
+
+	// 8. Project-scoped caller CANNOT release managed ownership on billing/global dashboards,
+	//    but CAN release ownership on its own payments dashboard.
+	managedHeaders := map[string]string{
+		headerManagedBy:     "cli",
+		headerManagedSource: "git/paprika",
+	}
+	require.Equal(t, http.StatusOK, request(t, s.Handler(), http.MethodPut, "/api/dashboards/bill-managed", makeDash("bill-managed", "Billing Managed", "billing"), managedHeaders).Code)
+	require.Equal(t, http.StatusOK, request(t, s.Handler(), http.MethodPut, "/api/dashboards/pay-managed", makeDash("pay-managed", "Payments Managed", "payments"), managedHeaders).Code)
+
+	require.Equal(t, http.StatusForbidden, request(t, s.Handler(), http.MethodDelete, "/api/dashboards/bill-managed/ownership", nil, payHeaders).Code)
+	require.Equal(t, http.StatusForbidden, request(t, s.Handler(), http.MethodDelete, "/api/dashboards/fleet/ownership", nil, payHeaders).Code)
+	// Ownership on bill-managed must remain intact.
+	billCheck := request(t, s.Handler(), http.MethodGet, "/api/dashboards/bill-managed", nil, nil)
+	require.Equal(t, http.StatusOK, billCheck.Code)
+	require.Equal(t, "cli", billCheck.Header().Get(headerManagedBy))
+	// Payments caller can release ownership of its own dashboard.
+	require.Equal(t, http.StatusNoContent, request(t, s.Handler(), http.MethodDelete, "/api/dashboards/pay-managed/ownership", nil, payHeaders).Code)
+	payCheck := request(t, s.Handler(), http.MethodGet, "/api/dashboards/pay-managed", nil, payHeaders)
+	require.Equal(t, http.StatusOK, payCheck.Code)
+	require.Empty(t, payCheck.Header().Get(headerManagedBy))
+
+	// 9. Project-scoped caller CANNOT restore or probe revisions of out-of-scope dashboards.
+	payRestoreHeaders := map[string]string{
+		InsightsProjectsHeader: "payments",
+		"If-Match":             `"dummy-etag"`,
+	}
+	require.Equal(t, http.StatusForbidden, request(t, s.Handler(), http.MethodPost, "/api/dashboards/bill-slo/revisions/1/restore", nil, payRestoreHeaders).Code)
+	require.Equal(t, http.StatusForbidden, request(t, s.Handler(), http.MethodPost, "/api/dashboards/bill-slo/revisions/999/restore", nil, payRestoreHeaders).Code)
+	require.Equal(t, http.StatusForbidden, request(t, s.Handler(), http.MethodPost, "/api/dashboards/fleet/revisions/1/restore", nil, payRestoreHeaders).Code)
 }

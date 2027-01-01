@@ -70,7 +70,7 @@ func (s *RunStore) SubmitTrigger(req *SubmitTriggerRequest) (*SubmitTriggerResul
 	defer s.mu.Unlock()
 
 	now := s.nowFn().UTC()
-	dedupKey := triggerDedupKey(req.Trigger.SourceEventID, req.Trigger.TriggerID)
+	dedupKey := triggerDedupKey(req.Namespace, req.Project, req.Trigger.SourceEventID, req.Trigger.TriggerID)
 	if dupRes := s.tryDeduplicateTriggerLocked(req, dedupKey, now); dupRes != nil {
 		return dupRes, nil
 	}
@@ -745,11 +745,11 @@ func (s *RunStore) UpsertRun(run *WorkflowRun) {
 	cloned := mustCloneRun(run)
 	s.runs[cloned.RunID] = cloned
 	if cloned.Trigger.SourceEventID != "" && cloned.Trigger.TriggerID != "" {
-		s.triggerDedup[triggerDedupKey(cloned.Trigger.SourceEventID, cloned.Trigger.TriggerID)] = cloned.RunID
+		s.triggerDedup[triggerDedupKey(cloned.Namespace, cloned.Project, cloned.Trigger.SourceEventID, cloned.Trigger.TriggerID)] = cloned.RunID
 	}
 	for _, ct := range cloned.CoalescedTriggers {
 		if ct.SourceEventID != "" && ct.TriggerID != "" {
-			s.triggerDedup[triggerDedupKey(ct.SourceEventID, ct.TriggerID)] = cloned.RunID
+			s.triggerDedup[triggerDedupKey(cloned.Namespace, cloned.Project, ct.SourceEventID, ct.TriggerID)] = cloned.RunID
 		}
 	}
 }
@@ -762,7 +762,7 @@ func (s *RunStore) tryCoalesceIncidentLocked(req *SubmitTriggerRequest, dedupKey
 		if isTerminalPhase(existing.Phase) {
 			continue
 		}
-		if existing.Namespace == req.Namespace && existing.Trigger.IncidentID == req.Trigger.IncidentID {
+		if existing.Namespace == req.Namespace && existing.Project == req.Project && existing.Trigger.IncidentID == req.Trigger.IncidentID {
 			delivery := req.Trigger
 			delivery.ReceivedAt = now
 			existing.CoalescedTriggers = append(existing.CoalescedTriggers, delivery)
@@ -807,7 +807,7 @@ func (s *RunStore) checkResourceConcurrencyLocked(req *SubmitTriggerRequest) err
 		if existingKey == "" {
 			existingKey = strings.TrimSpace(existing.Trigger.ResourceKey)
 		}
-		if existing.Namespace == req.Namespace && existingKey == lockKey {
+		if existing.Namespace == req.Namespace && existing.Project == req.Project && existingKey == lockKey {
 			return fmt.Errorf("%w: resource %q is already locked by active run %s", ErrResourceConcurrency, lockKey, existing.RunID)
 		}
 	}
@@ -950,17 +950,17 @@ func (s *RunStore) loadOneRunFile(fullPath string) {
 
 func (s *RunStore) indexRunTriggersLocked(run *WorkflowRun) {
 	if run.Trigger.SourceEventID != "" && run.Trigger.TriggerID != "" {
-		s.triggerDedup[triggerDedupKey(run.Trigger.SourceEventID, run.Trigger.TriggerID)] = run.RunID
+		s.triggerDedup[triggerDedupKey(run.Namespace, run.Project, run.Trigger.SourceEventID, run.Trigger.TriggerID)] = run.RunID
 	}
 	for _, ct := range run.CoalescedTriggers {
 		if ct.SourceEventID != "" && ct.TriggerID != "" {
-			s.triggerDedup[triggerDedupKey(ct.SourceEventID, ct.TriggerID)] = run.RunID
+			s.triggerDedup[triggerDedupKey(run.Namespace, run.Project, ct.SourceEventID, ct.TriggerID)] = run.RunID
 		}
 	}
 }
 
 func buildInitialWorkflowRun(req *SubmitTriggerRequest, now time.Time) *WorkflowRun {
-	runID := deriveRunID(req.Namespace, req.PinnedWorkflow.WorkflowID, req.Trigger.SourceEventID, req.Trigger.TriggerID)
+	runID := deriveRunID(req.Namespace, req.Project, req.PinnedWorkflow.WorkflowID, req.Trigger.SourceEventID, req.Trigger.TriggerID)
 	ttl := req.LeaseTTL
 	if ttl <= 0 {
 		ttl = defaultWorkerLeaseTTL
@@ -1267,12 +1267,12 @@ func isTerminalPhase(phase RunPhase) bool {
 	return phase == RunSucceeded || phase == RunFailed || phase == RunCancelled
 }
 
-func triggerDedupKey(sourceEventID, triggerID string) string {
-	return strings.TrimSpace(sourceEventID) + "::" + strings.TrimSpace(triggerID)
+func triggerDedupKey(ns, project, sourceEventID, triggerID string) string {
+	return strings.TrimSpace(ns) + "|" + strings.TrimSpace(project) + "|" + strings.TrimSpace(sourceEventID) + "::" + strings.TrimSpace(triggerID)
 }
 
-func deriveRunID(ns, workflowID, sourceEventID, triggerID string) string {
-	sum := sha256.Sum256([]byte(ns + "|" + workflowID + "|" + sourceEventID + "|" + triggerID))
+func deriveRunID(ns, project, workflowID, sourceEventID, triggerID string) string {
+	sum := sha256.Sum256([]byte(ns + "|" + project + "|" + workflowID + "|" + sourceEventID + "|" + triggerID))
 	return "run-" + hex.EncodeToString(sum[:6])
 }
 

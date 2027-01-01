@@ -275,7 +275,7 @@ func (s *IntelligenceServer) agentOpsBoardFor(ctx context.Context, snap *intelli
 	if id == "" {
 		return live
 	}
-	kept, ok := s.loadPersistedAgentOpsBoard(ctx, defaultActionNamespace(snap.Namespace), id)
+	kept, ok := s.loadPersistedAgentOpsBoard(ctx, defaultActionNamespace(snap.Namespace), snap.Project, id)
 	if !ok {
 		return live
 	}
@@ -283,12 +283,19 @@ func (s *IntelligenceServer) agentOpsBoardFor(ctx context.Context, snap *intelli
 	return kept
 }
 
-func (s *IntelligenceServer) loadPersistedAgentOpsBoard(ctx context.Context, ns, caseID string) (intelligence.AgentOpsSupervisionBoard, bool) {
+func (s *IntelligenceServer) loadPersistedAgentOpsBoard(ctx context.Context, ns, requestedProject, caseID string) (intelligence.AgentOpsSupervisionBoard, bool) {
 	if s.client == nil {
 		return intelligence.AgentOpsSupervisionBoard{}, false
 	}
 	var cm corev1.ConfigMap
 	if err := s.client.Get(ctx, client.ObjectKey{Namespace: ns, Name: agentOpsConfigMapName(caseID)}, &cm); err != nil {
+		return intelligence.AgentOpsSupervisionBoard{}, false
+	}
+	cmProj := defaultActionProject(cm.Labels[incidentCaseProjectLabel])
+	if requestedProject != "" && cmProj != defaultActionProject(requestedProject) {
+		return intelligence.AgentOpsSupervisionBoard{}, false
+	}
+	if s.authorizeNamespaceProject(ctx, ns, cmProj, auth.ActionRead, auth.ResourcePipelines) != nil {
 		return intelligence.AgentOpsSupervisionBoard{}, false
 	}
 	raw := cm.Data[agentOpsPayloadKey]
@@ -331,6 +338,10 @@ func (s *IntelligenceServer) saveJSONConfigMap(ctx context.Context, ns, proj, cm
 	}
 	if err != nil {
 		return fmt.Errorf("get %s ConfigMap: %w", kindValue, err)
+	}
+	existingProj := defaultActionProject(existing.Labels[incidentCaseProjectLabel])
+	if authErr := s.authorizeNamespaceProject(ctx, ns, existingProj, auth.ActionWrite, auth.ResourcePipelines); authErr != nil {
+		return connect.NewError(connect.CodePermissionDenied, authErr)
 	}
 	if existing.Data == nil {
 		existing.Data = map[string]string{}

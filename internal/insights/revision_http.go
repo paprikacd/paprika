@@ -183,14 +183,8 @@ func (s *Server) restoreDashboardRevision(w http.ResponseWriter, r *http.Request
 		meta.Message = fmt.Sprintf("Restored revision %d", number)
 	}
 	id := r.PathValue("id")
-	document, _, err := s.store.RevisionDocument(id, number)
-	if err != nil {
-		revisionStoreError(w, err)
-		return
-	}
-	entry, err := s.revisionEntry(id, number)
-	if err != nil {
-		revisionStoreError(w, err)
+	document, entry, ok := s.loadAuthorizedRevisionForRestore(w, r, id, number)
+	if !ok {
 		return
 	}
 	checks := wantsChecks(r)
@@ -203,6 +197,34 @@ func (s *Server) restoreDashboardRevision(w http.ResponseWriter, r *http.Request
 		releaseCheck = release
 	}
 	s.saveDashboard(r, document, checks, &saveRequest{ifMatch: ifMatch, meta: meta, restored: entry}, releaseCheck).replay(w)
+}
+
+func (s *Server) loadAuthorizedRevisionForRestore(
+	w http.ResponseWriter,
+	r *http.Request,
+	id string,
+	number uint32,
+) (json.RawMessage, *insightsv1.DashboardRevision, bool) {
+	scope := parseInsightsProjectScope(r)
+	if current, _, err := s.store.Get(id); err == nil && !scope.allowsDocument(current) {
+		writeError(w, http.StatusForbidden, "dashboard belongs to a project outside your Insights permissions")
+		return nil, nil, false
+	}
+	document, _, err := s.store.RevisionDocument(id, number)
+	if err != nil {
+		revisionStoreError(w, err)
+		return nil, nil, false
+	}
+	if !scope.allowsDocument(document) {
+		writeError(w, http.StatusForbidden, "dashboard belongs to a project outside your Insights permissions")
+		return nil, nil, false
+	}
+	entry, err := s.revisionEntry(id, number)
+	if err != nil {
+		revisionStoreError(w, err)
+		return nil, nil, false
+	}
+	return document, entry, true
 }
 
 // revisionEntry returns the metadata of one retained revision.

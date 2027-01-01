@@ -28,6 +28,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/webhook/admission"
 
 	pipelinesv1alpha1 "github.com/benebsworth/paprika/api/pipelines/v1alpha1"
+	"github.com/benebsworth/paprika/internal/source"
 )
 
 var applicationsetlog = logf.Log.WithName("applicationset-resource")
@@ -115,9 +116,7 @@ func validateApplicationSetGenerator(g pipelinesv1alpha1.ApplicationSetGenerator
 	}
 	if g.GitDirectories != nil {
 		setCount++
-		if g.GitDirectories.RepoURL == "" {
-			errs = append(errs, field.Required(path.Child("gitDirectories").Child("repoUrl"), "repoUrl is required"))
-		}
+		errs = append(errs, validateGitDirectoriesGenerator(g.GitDirectories, path.Child("gitDirectories"))...)
 	}
 	if g.Clusters != nil {
 		setCount++
@@ -141,6 +140,7 @@ func validateNestedGenerator(g pipelinesv1alpha1.NestedApplicationSetGenerator, 
 	}
 	if g.GitDirectories != nil {
 		setCount++
+		errs = append(errs, validateGitDirectoriesGenerator(g.GitDirectories, path.Child("gitDirectories"))...)
 	}
 	if g.Clusters != nil {
 		setCount++
@@ -149,4 +149,17 @@ func validateNestedGenerator(g pipelinesv1alpha1.NestedApplicationSetGenerator, 
 		errs = append(errs, field.Invalid(path, g, "exactly one nested generator field must be set"))
 	}
 	return errs
+}
+
+func validateGitDirectoriesGenerator(g *pipelinesv1alpha1.GitDirectoriesGenerator, path *field.Path) field.ErrorList {
+	urlPath := path.Child("repoUrl")
+	if g.RepoURL == "" {
+		return field.ErrorList{field.Required(urlPath, "repoUrl is required")}
+	}
+	// A file:// URL or local path would expose another repository cached on the
+	// repo server, or any directory it can read.
+	if err := source.ValidateGitRepoURL(g.RepoURL); err != nil {
+		return field.ErrorList{field.Invalid(urlPath, g.RepoURL, err.Error())}
+	}
+	return nil
 }

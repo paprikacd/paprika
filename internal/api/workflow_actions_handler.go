@@ -118,6 +118,11 @@ func (s *PaprikaServer) SaveWorkflowActionDraft(
 	if err != nil {
 		return nil, err
 	}
+	if existing != nil {
+		if authErr := s.authorizeNamespaceProject(ctx, existing.Namespace, existing.Project, auth.ActionWrite, auth.ResourcePipelines); authErr != nil {
+			return nil, connect.NewError(connect.CodePermissionDenied, authErr)
+		}
+	}
 	updated, err := workflows.SaveActionDraft(existing, in.namespace, in.project, in.spec, principalActorFromContext(ctx), in.expectedRevision, s.now().UTC())
 	if err != nil {
 		if errors.Is(err, workflows.ErrRevisionConflict) {
@@ -194,6 +199,9 @@ func (s *PaprikaServer) PublishWorkflowActionVersion(
 	existing, existingCM, err := s.loadWorkflowAction(ctx, ns, proj, actionID)
 	if err != nil {
 		return nil, err
+	}
+	if authErr := s.authorizeNamespaceProject(ctx, existing.Namespace, existing.Project, auth.ActionWrite, auth.ResourcePipelines); authErr != nil {
+		return nil, connect.NewError(connect.CodePermissionDenied, authErr)
 	}
 	updated, version, issues, err := workflows.PublishActionDraft(existing, principalActorFromContext(ctx), msg.GetExpectedRevision(), msg.GetSummary(), s.now().UTC())
 	if err != nil {
