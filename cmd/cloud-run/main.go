@@ -270,6 +270,8 @@ func run(setupLog logr.Logger) error {
 		Addr:              addr,
 		Handler:           mux,
 		ReadHeaderTimeout: defaultReadHeaderTimeout,
+		IdleTimeout:       90 * time.Second,
+		MaxHeaderBytes:    64 << 10,
 	}
 
 	// Cloud Run sends SIGTERM with a grace period (default 30s).
@@ -409,6 +411,8 @@ func startHealthProbe(setupLog logr.Logger, addr string) *http.Server {
 		Addr:              addr,
 		Handler:           mux,
 		ReadHeaderTimeout: healthProbeReadHeaderTimeout,
+		IdleTimeout:       90 * time.Second,
+		MaxHeaderBytes:    64 << 10,
 	}
 	go func() {
 		setupLog.Info("Starting health probe server", "addr", addr)
@@ -429,6 +433,8 @@ func startMetricsServer(ctx context.Context, addr string, setupLog logr.Logger) 
 		Addr:              addr,
 		Handler:           mux,
 		ReadHeaderTimeout: defaultReadHeaderTimeout,
+		IdleTimeout:       90 * time.Second,
+		MaxHeaderBytes:    64 << 10,
 	}
 	go func() {
 		setupLog.Info("Starting metrics server", "addr", addr)

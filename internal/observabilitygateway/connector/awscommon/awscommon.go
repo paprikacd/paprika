@@ -281,8 +281,11 @@ var insecureTransport = &http.Transport{
 
 // insecureHTTPClient serves connectors whose config sets InsecureSkipTLS. It
 // has its own connection pool so verified and unverified TLS sessions never
-// share keepalive state.
-var insecureHTTPClient = &http.Client{Transport: insecureTransport}
+// share keepalive state, and refuses HTTP redirects to prevent credential leakage.
+var insecureHTTPClient = &http.Client{
+	Transport:     insecureTransport,
+	CheckRedirect: httphelp.RejectRedirect,
+}
 
 // forbiddenErrorCodes are the smithy error codes AWS returns when the
 // credential itself was refused — the distinction an operator acts on. The

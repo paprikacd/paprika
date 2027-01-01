@@ -702,6 +702,7 @@ func buildInlineWebhookServer(c client.Client, addr, secret string) *http.Server
 		Handler:           webhookMux,
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       apiServerIdleTimeout,
+		MaxHeaderBytes:    apiServerMaxHeaderBytes,
 	}
 }
 

@@ -1242,6 +1242,8 @@ func startInternalDispatchServer(ctx context.Context, cfg *cliConfig, hub *satel
 		Addr:              cfg.InternalBindAddr,
 		Handler:           handler,
 		ReadHeaderTimeout: defaultReadHeaderTimeout,
+		IdleTimeout:       apiServerIdleTimeout,
+		MaxHeaderBytes:    apiServerMaxHeaderBytes,
 	}
 	go func() {
 		if srvErr := runHTTPServer(ctx, srv, "internal dispatch server", setupLog, nil, false, 0); srvErr != nil {
@@ -1974,6 +1976,7 @@ func runWebhookMode(ctx context.Context, cfg *cliConfig, webhookAddr, probeAddr,
 		Handler:           mux,
 		ReadHeaderTimeout: defaultReadHeaderTimeout,
 		IdleTimeout:       apiServerIdleTimeout,
+		MaxHeaderBytes:    apiServerMaxHeaderBytes,
 	}
 	return runHTTPServer(whCtx, server, "webhook receiver", setupLog, nil, true, 0)
 }
@@ -2279,6 +2282,8 @@ func buildHealthProbeServer(healthMux *http.ServeMux, probeAddr string) *http.Se
 		Addr:              probeAddr,
 		Handler:           healthMux,
 		ReadHeaderTimeout: defaultReadHeaderTimeout,
+		IdleTimeout:       apiServerIdleTimeout,
+		MaxHeaderBytes:    apiServerMaxHeaderBytes,
 	}
 }
 
@@ -2304,6 +2309,8 @@ func startMetricsServer(ctx context.Context, addr string, setupLog logr.Logger) 
 		Addr:              addr,
 		Handler:           mux,
 		ReadHeaderTimeout: defaultReadHeaderTimeout,
+		IdleTimeout:       apiServerIdleTimeout,
+		MaxHeaderBytes:    apiServerMaxHeaderBytes,
 	}
 	go func() {
 		setupLog.Info("Starting metrics server", "addr", addr)
@@ -2394,6 +2401,8 @@ func startPprofServer(ctx context.Context, addr string, setupLog logr.Logger) {
 		Addr:              addr,
 		Handler:           mux,
 		ReadHeaderTimeout: defaultReadHeaderTimeout,
+		IdleTimeout:       apiServerIdleTimeout,
+		MaxHeaderBytes:    apiServerMaxHeaderBytes,
 	}
 	go func() {
 		setupLog.Info("Starting pprof server", "addr", addr)

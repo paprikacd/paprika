@@ -20,6 +20,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/benebsworth/paprika/internal/dataframe"
 	"github.com/benebsworth/paprika/internal/observabilitygateway/connector"
@@ -316,7 +317,11 @@ func (o OpenCost) fetchBounded(
 		return nil, connector.StateError, reqReason
 	}
 
-	client := &http.Client{Transport: o.Transport}
+	client := &http.Client{
+		Transport:     o.Transport,
+		Timeout:       30 * time.Second,
+		CheckRedirect: httphelp.RejectRedirect,
+	}
 	resp, err := client.Do(httpReq)
 	if err != nil {
 		return nil, connector.StateError, classifyTransportError(err)

@@ -163,7 +163,11 @@ func (p Pyroscope) fetchBounded(
 		return nil, connector.StateError, reqReason
 	}
 
-	client := &http.Client{Transport: p.Transport}
+	client := &http.Client{
+		Transport:     p.Transport,
+		Timeout:       30 * time.Second,
+		CheckRedirect: httphelp.RejectRedirect,
+	}
 	resp, err := client.Do(httpReq)
 	if err != nil {
 		return nil, connector.StateError, classifyProfileTransportErr(err)

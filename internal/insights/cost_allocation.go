@@ -308,7 +308,13 @@ func fetchOpenCostBody(ctx context.Context, req *OpenCostAllocationRequest) ([]b
 	if err != nil {
 		return nil, err
 	}
-	client := &http.Client{Transport: req.Transport, Timeout: 15 * time.Second}
+	client := &http.Client{
+		Transport: req.Transport,
+		Timeout:   15 * time.Second,
+		CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
 	resp, err := client.Do(httpReq)
 	if err != nil {
 		return nil, fmt.Errorf("opencost query failed: %w", err)
