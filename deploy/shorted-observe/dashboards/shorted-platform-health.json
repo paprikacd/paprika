@@ -91,7 +91,7 @@
     },
     {
       "id": "web-availability-hour",
-      "title": "Web uptime · 1h",
+      "title": "Web uptime \u00b7 1h",
       "description": "Share of observed Vercel web-origin probes that returned the healthy Shorted response in the past hour.",
       "query": "100 * min(avg_over_time(shorted_platform_probe_ok{job=\"shorted-observe\",target=\"Vercel web\"}[1h])) and min(shorted_platform_probe_ok{job=\"shorted-observe\",target=\"Vercel web\"})",
       "providerId": "observe-8d8ce32769e5209431f7b28a168e6b9ccaddd77faf59b58a948dc99bd67d2a58",
@@ -294,7 +294,7 @@
     },
     {
       "id": "api-latency",
-      "title": "API latency · p95",
+      "title": "API latency \u00b7 p95",
       "type": "stat",
       "unit": "ms",
       "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
@@ -561,7 +561,7 @@
       "pluginId": "record-table",
       "dataKind": "records",
       "providerId": "observe-6817bcda7a9026199c530d233cc5af1a55088246e9d6c8ea5ff158f6a98446bd",
-      "query": "SELECT queue, max(summary) FILTER (WHERE state = 'queued') AS queued, max(summary) FILTER (WHERE state IN ('running', 'processing')) AS active FROM (SELECT queue, state, jobs::text || coalesce(' · ' || to_char(oldest_since AT TIME ZONE 'UTC', 'DD Mon HH24:MI'), '') AS summary FROM paprika_shorted_ops.work_queues) AS states GROUP BY queue ORDER BY queue",
+      "query": "SELECT queue, max(summary) FILTER (WHERE state = 'queued') AS queued, max(summary) FILTER (WHERE state IN ('running', 'processing')) AS active FROM (SELECT queue, state, jobs::text || coalesce(' \u00b7 ' || to_char(oldest_since AT TIME ZONE 'UTC', 'DD Mon HH24:MI'), '') AS summary FROM paprika_shorted_ops.work_queues) AS states GROUP BY queue ORDER BY queue",
       "unit": "",
       "config": {
         "columns": [
@@ -697,7 +697,7 @@
     },
     {
       "id": "ownership-notice-progress",
-      "title": "Ownership notices · last 24h",
+      "title": "Ownership notices \u00b7 last 24h",
       "description": "Latest outcome per notice. Other results include unreadable filings.",
       "type": "plugin",
       "pluginId": "record-table",
@@ -721,6 +721,198 @@
         "w": 6,
         "h": 4
       }
+    },
+    {
+      "description": "Non-health HTTP request rate served by the Shorts API.",
+      "id": "api-rps",
+      "layout": {
+        "h": 2,
+        "w": 3,
+        "x": 0,
+        "y": 34
+      },
+      "options": {
+        "compare": {
+          "window": "1d"
+        },
+        "decimals": 2,
+        "showSparkline": true,
+        "sparklinePlacement": "background",
+        "staleAfterSeconds": 180,
+        "statIcon": "network"
+      },
+      "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
+      "query": "sum(rate(http_server_duration_milliseconds_count{job=\"shorted-api\",http_route!=\"/health\"}[5m]))",
+      "title": "API request rate",
+      "type": "stat",
+      "unit": "req/s"
+    },
+    {
+      "description": "Median API response latency excluding health probes.",
+      "id": "api-latency-p50",
+      "layout": {
+        "h": 2,
+        "w": 3,
+        "x": 3,
+        "y": 34
+      },
+      "options": {
+        "compare": {
+          "good": "down",
+          "window": "1d"
+        },
+        "decimals": 0,
+        "showSparkline": true,
+        "sparklinePlacement": "background",
+        "staleAfterSeconds": 180,
+        "statIcon": "target"
+      },
+      "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
+      "query": "histogram_quantile(0.50, sum by (le) (rate(http_server_duration_milliseconds_bucket{job=\"shorted-api\",http_route!=\"/health\"}[5m])))",
+      "title": "API latency \u00b7 p50",
+      "type": "stat",
+      "unit": "ms"
+    },
+    {
+      "description": "Client error share across non-health API requests.",
+      "id": "api-4xx-rate",
+      "layout": {
+        "h": 2,
+        "w": 3,
+        "x": 6,
+        "y": 34
+      },
+      "options": {
+        "compare": {
+          "good": "down",
+          "window": "1d"
+        },
+        "decimals": 2,
+        "showSparkline": true,
+        "sparklinePlacement": "background",
+        "staleAfterSeconds": 180,
+        "statIcon": "activity",
+        "thresholds": [
+          {
+            "label": "Healthy",
+            "status": "ok",
+            "value": 0
+          },
+          {
+            "label": "Elevated",
+            "status": "warning",
+            "value": 5
+          },
+          {
+            "label": "High 4xx",
+            "status": "critical",
+            "value": 15
+          }
+        ]
+      },
+      "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
+      "query": "100 * (sum(rate(http_server_duration_milliseconds_count{job=\"shorted-api\",http_status_code=~\"4..\"}[5m])) or vector(0)) / clamp_min(sum(rate(http_server_duration_milliseconds_count{job=\"shorted-api\",http_route!=\"/health\"}[5m])), 1e-6)",
+      "title": "API 4xx error rate",
+      "type": "stat",
+      "unit": "%"
+    },
+    {
+      "description": "Server error share across non-health API requests.",
+      "id": "api-5xx-rate",
+      "layout": {
+        "h": 2,
+        "w": 3,
+        "x": 9,
+        "y": 34
+      },
+      "options": {
+        "decimals": 2,
+        "showSparkline": false,
+        "staleAfterSeconds": 180,
+        "statIcon": "shield",
+        "thresholds": [
+          {
+            "label": "Healthy",
+            "status": "ok",
+            "value": 0
+          },
+          {
+            "label": "Warning",
+            "status": "warning",
+            "value": 0.5
+          },
+          {
+            "label": "Breaching",
+            "status": "critical",
+            "value": 2
+          }
+        ]
+      },
+      "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
+      "query": "100 * (sum(rate(http_server_duration_milliseconds_count{job=\"shorted-api\",http_status_code=~\"5..\"}[5m])) or vector(0)) / clamp_min(sum(rate(http_server_duration_milliseconds_count{job=\"shorted-api\",http_route!=\"/health\"}[5m])), 1e-6)",
+      "title": "API 5xx error rate",
+      "type": "stat",
+      "unit": "%"
+    },
+    {
+      "description": "Busiest Connect-RPC methods on the Shorts API over 5-minute windows.",
+      "id": "rpc-top-methods-rate",
+      "layout": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 36
+      },
+      "options": {
+        "curve": "monotone",
+        "decimals": 3,
+        "display": "area",
+        "fillOpacity": 0.16,
+        "gridX": true,
+        "lineWidth": 2,
+        "showGrid": true,
+        "showLegend": true,
+        "showTooltip": true,
+        "showZeroLine": true
+      },
+      "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
+      "query": "sum by (rpc_method) (rate(rpc_server_duration_milliseconds_count{job=\"shorted-api\",rpc_method=~\"GetStock|ListStateSuburbs|GetSuburbProfile|GetStockData|GetStockDetails|GetTopShorts\"}[5m]))",
+      "title": "Top RPC methods by request rate",
+      "type": "timeseries",
+      "unit": "req/s"
+    },
+    {
+      "description": "Tail latency (p95) for the slowest Connect-RPC methods on the Shorts API.",
+      "id": "rpc-slowest-methods-p95",
+      "layout": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 36
+      },
+      "options": {
+        "curve": "monotone",
+        "decimals": 0,
+        "display": "area",
+        "fillOpacity": 0.15,
+        "gridX": true,
+        "lineWidth": 2,
+        "referenceLines": [
+          {
+            "label": "500ms budget",
+            "value": 500
+          }
+        ],
+        "showGrid": true,
+        "showLegend": true,
+        "showTooltip": true,
+        "showZeroLine": true
+      },
+      "providerId": "observe-e4d6a906df28856e7d7be355199f5fe25986b75fa748679ce909ac9bd60b88f2",
+      "query": "histogram_quantile(0.95, sum by (le, rpc_method) (rate(rpc_server_duration_milliseconds_bucket{job=\"shorted-api\",rpc_method=~\"ListAddressPriceDrops|GetCouncilProfile|GetSuburbProfile|GetPolitician|GetMarketByDate|GetEventTimeline\"}[5m])))",
+      "title": "Slowest RPC methods \u00b7 p95",
+      "type": "timeseries",
+      "unit": "ms"
     },
     {
       "id": "housing-source-warnings",
@@ -770,7 +962,7 @@
       },
       "layout": {
         "x": 0,
-        "y": 34,
+        "y": 40,
         "w": 4,
         "h": 4
       }
@@ -799,7 +991,7 @@
       },
       "layout": {
         "x": 4,
-        "y": 34,
+        "y": 40,
         "w": 4,
         "h": 4
       }
@@ -828,14 +1020,14 @@
       },
       "layout": {
         "x": 8,
-        "y": 34,
+        "y": 40,
         "w": 4,
         "h": 4
       }
     },
     {
       "id": "housing-catalog-coverage",
-      "title": "Catalog totals · — is overall",
+      "title": "Catalog totals \u00b7 \u2014 is overall",
       "type": "plugin",
       "pluginId": "record-table",
       "dataKind": "records",
@@ -875,7 +1067,7 @@
       },
       "layout": {
         "x": 0,
-        "y": 38,
+        "y": 44,
         "w": 4,
         "h": 4
       }
@@ -906,7 +1098,7 @@
       },
       "layout": {
         "x": 4,
-        "y": 38,
+        "y": 44,
         "w": 4,
         "h": 4
       }
@@ -936,7 +1128,7 @@
       },
       "layout": {
         "x": 8,
-        "y": 38,
+        "y": 44,
         "w": 4,
         "h": 4
       }
@@ -955,7 +1147,7 @@
       },
       "layout": {
         "x": 0,
-        "y": 42,
+        "y": 48,
         "w": 4,
         "h": 2
       }
@@ -974,7 +1166,7 @@
       },
       "layout": {
         "x": 4,
-        "y": 42,
+        "y": 48,
         "w": 4,
         "h": 2
       }
@@ -993,7 +1185,7 @@
       },
       "layout": {
         "x": 8,
-        "y": 42,
+        "y": 48,
         "w": 4,
         "h": 2
       }
@@ -1048,14 +1240,14 @@
       },
       "layout": {
         "x": 0,
-        "y": 44,
+        "y": 50,
         "w": 4,
         "h": 4
       }
     },
     {
       "id": "housing-rig-dry-run",
-      "title": "Last drain dry-run · rig / portal",
+      "title": "Last drain dry-run \u00b7 rig / portal",
       "type": "plugin",
       "pluginId": "record-table",
       "dataKind": "records",
@@ -1078,7 +1270,7 @@
       },
       "layout": {
         "x": 4,
-        "y": 44,
+        "y": 50,
         "w": 4,
         "h": 4
       }
@@ -1109,7 +1301,7 @@
       },
       "layout": {
         "x": 8,
-        "y": 44,
+        "y": 50,
         "w": 4,
         "h": 4
       }
@@ -1139,7 +1331,7 @@
       },
       "layout": {
         "x": 0,
-        "y": 48,
+        "y": 54,
         "w": 4,
         "h": 4
       }
@@ -1169,7 +1361,7 @@
       },
       "layout": {
         "x": 4,
-        "y": 48,
+        "y": 54,
         "w": 4,
         "h": 4
       }
@@ -1199,7 +1391,7 @@
       },
       "layout": {
         "x": 8,
-        "y": 48,
+        "y": 54,
         "w": 4,
         "h": 4
       }
@@ -1245,7 +1437,7 @@
       },
       "layout": {
         "x": 0,
-        "y": 52,
+        "y": 58,
         "w": 4,
         "h": 4
       }
@@ -1275,7 +1467,7 @@
       },
       "layout": {
         "x": 4,
-        "y": 52,
+        "y": 58,
         "w": 4,
         "h": 4
       }
@@ -1305,7 +1497,7 @@
       },
       "layout": {
         "x": 8,
-        "y": 52,
+        "y": 58,
         "w": 4,
         "h": 4
       }
@@ -1335,7 +1527,7 @@
       },
       "layout": {
         "x": 0,
-        "y": 56,
+        "y": 62,
         "w": 4,
         "h": 4
       }
@@ -1365,7 +1557,7 @@
       },
       "layout": {
         "x": 4,
-        "y": 56,
+        "y": 62,
         "w": 4,
         "h": 4
       }
@@ -1395,14 +1587,14 @@
       },
       "layout": {
         "x": 8,
-        "y": 56,
+        "y": 62,
         "w": 4,
         "h": 4
       }
     },
     {
       "id": "housing-portal-status",
-      "title": "Portal status · rig / portal",
+      "title": "Portal status \u00b7 rig / portal",
       "type": "plugin",
       "pluginId": "record-table",
       "dataKind": "records",
@@ -1453,7 +1645,7 @@
       },
       "layout": {
         "x": 0,
-        "y": 60,
+        "y": 66,
         "w": 12,
         "h": 4
       }
@@ -1527,7 +1719,7 @@
       },
       "layout": {
         "x": 0,
-        "y": 64,
+        "y": 70,
         "w": 12,
         "h": 4
       }
@@ -1546,14 +1738,14 @@
       },
       "layout": {
         "x": 0,
-        "y": 68,
+        "y": 74,
         "w": 4,
         "h": 2
       }
     },
     {
       "id": "housing-dispatch-expiring",
-      "title": "Dispatch expiring · 24h",
+      "title": "Dispatch expiring \u00b7 24h",
       "type": "stat",
       "providerId": "observe-9a77cb918c46922e821aae796588ac38130c989e50e10351422b09aee486280d",
       "query": "{\"operation\":\"admin_housing_ingest\",\"projection\":{\"value\":\"dispatch_expiring_within_24h\",\"labels\":[\"record_type\",\"window\",\"receipt_source\",\"applied_status\",\"quarantine_reason\"],\"time\":\"generated_at\"}}",
@@ -1565,7 +1757,7 @@
       },
       "layout": {
         "x": 4,
-        "y": 68,
+        "y": 74,
         "w": 4,
         "h": 2
       }
@@ -1584,7 +1776,7 @@
       },
       "layout": {
         "x": 8,
-        "y": 68,
+        "y": 74,
         "w": 4,
         "h": 2
       }
@@ -1613,7 +1805,7 @@
       },
       "layout": {
         "x": 0,
-        "y": 70,
+        "y": 76,
         "w": 4,
         "h": 4
       }
@@ -1642,7 +1834,7 @@
       },
       "layout": {
         "x": 4,
-        "y": 70,
+        "y": 76,
         "w": 4,
         "h": 4
       }
@@ -1671,7 +1863,7 @@
       },
       "layout": {
         "x": 8,
-        "y": 70,
+        "y": 76,
         "w": 4,
         "h": 4
       }
@@ -1759,14 +1951,14 @@
       },
       "layout": {
         "x": 0,
-        "y": 74,
+        "y": 80,
         "w": 12,
         "h": 4
       }
     },
     {
       "id": "housing-ingest-evidence",
-      "title": "Accepted receipts · 1h/24h",
+      "title": "Accepted receipts \u00b7 1h/24h",
       "type": "plugin",
       "pluginId": "record-table",
       "dataKind": "records",
@@ -1817,14 +2009,14 @@
       },
       "layout": {
         "x": 0,
-        "y": 78,
+        "y": 84,
         "w": 6,
         "h": 5
       }
     },
     {
       "id": "housing-quarantine",
-      "title": "Quarantine · 24h",
+      "title": "Quarantine \u00b7 24h",
       "type": "plugin",
       "pluginId": "record-table",
       "dataKind": "records",
@@ -1871,7 +2063,7 @@
       },
       "layout": {
         "x": 6,
-        "y": 78,
+        "y": 84,
         "w": 6,
         "h": 4
       }
