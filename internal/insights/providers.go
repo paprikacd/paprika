@@ -353,7 +353,9 @@ func (p *providerClient) fetchMeasured(ctx context.Context, path string, params 
 func readBoundedProviderBody(r io.Reader, contentLength, limit int64) ([]byte, error) {
 	initCap := 8192
 	if contentLength > 0 {
-		initCap = int(min(contentLength+1, limit+1))
+		// Reserve bytes.MinRead extra headroom so bytes.Buffer.ReadFrom does not
+		// double the entire buffer on the final EOF probe.
+		initCap = int(min(contentLength, limit)) + bytes.MinRead + 1
 	}
 	buf := bytes.NewBuffer(make([]byte, 0, initCap))
 	if _, err := buf.ReadFrom(io.LimitReader(r, limit+1)); err != nil {

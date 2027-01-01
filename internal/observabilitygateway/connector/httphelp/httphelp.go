@@ -543,12 +543,12 @@ func readResponse(resp *http.Response) (json.RawMessage, error) {
 }
 
 // readBoundedBody reads at most limit+1 bytes from r, pre-sizing the buffer
-// from contentLength when known so large metric/log responses avoid io.ReadAll's
-// repeated buffer-doubling copies.
+// from contentLength (plus bytes.MinRead so bytes.Buffer.ReadFrom does not
+// double the buffer on the final EOF probe) to avoid repeated copies.
 func readBoundedBody(r io.Reader, contentLength, limit int64) ([]byte, error) {
 	initCap := 8192
 	if contentLength > 0 {
-		initCap = int(min(contentLength+1, limit+1))
+		initCap = int(min(contentLength, limit)) + bytes.MinRead + 1
 	}
 	buf := bytes.NewBuffer(make([]byte, 0, initCap))
 	if _, err := buf.ReadFrom(io.LimitReader(r, limit+1)); err != nil {

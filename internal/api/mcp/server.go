@@ -1435,14 +1435,15 @@ func PreviewToolResult(v any, maxTextBytes int) (*sdkmcp.CallToolResult, error) 
 	if err != nil {
 		return nil, err
 	}
-	preview := data
-	truncated := len(data) - maxTextBytes
-	if truncated > 0 {
-		preview = data[:maxTextBytes]
-	}
-	text := string(preview)
-	if truncated > 0 {
-		text += fmt.Sprintf(" … truncated %d bytes; the full payload is in structuredContent", truncated)
+	var text string
+	if truncated := len(data) - maxTextBytes; truncated > 0 {
+		var sb strings.Builder
+		sb.Grow(maxTextBytes + 80)
+		sb.Write(data[:maxTextBytes])
+		fmt.Fprintf(&sb, " … truncated %d bytes; the full payload is in structuredContent", truncated)
+		text = sb.String()
+	} else {
+		text = string(data)
 	}
 	return &sdkmcp.CallToolResult{
 		Content:           []sdkmcp.Content{&sdkmcp.TextContent{Text: text}},

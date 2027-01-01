@@ -17,6 +17,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
 	corev1alpha1 "github.com/benebsworth/paprika/api/core/v1alpha1"
+	"github.com/benebsworth/paprika/internal/testutil"
 )
 
 func init() {
@@ -367,6 +368,36 @@ func BenchmarkProjectAuthorizerAuthorizedProjects(b *testing.B) {
 			); err != nil {
 				b.Fatal(err)
 			}
+		}
+	})
+}
+
+func TestProjectAuthorizer_InformerStore_AllocRegression(t *testing.T) {
+	testutil.SkipIfRace(t, "allocation counts are not stable under -race instrumentation")
+
+	const projects = 20
+	indexer := toolscache.NewIndexer(toolscache.MetaNamespaceKeyFunc, toolscache.Indexers{})
+	candidates := make([]ProjectRef, 0, projects)
+	for i := range projects {
+		ns := "tenant-" + string(rune('a'+i%26)) + string(rune('a'+i/26))
+		require.NoError(t, indexer.Add(appProject(ns, "payments", "alice")))
+		candidates = append(candidates, ProjectRef{Namespace: ns, Name: "payments"})
+	}
+	authz := NewProjectAuthorizer(&informerBackedReader{
+		Reader:   fake.NewClientBuilder().Build(),
+		informer: &stubInformer{indexer: indexer},
+	})
+	principal := &Principal{Subject: "alice"}
+
+	// Warm up the informer pointer and bounded indexer key cache.
+	allowed, err := authz.AuthorizedProjects(t.Context(), principal, ActionRead, ResourceApplications, candidates)
+	require.NoError(t, err)
+	require.Len(t, allowed, projects)
+
+	testutil.AssertMaxAllocs(t, 50, 2, "ProjectAuthorizer.AuthorizedProjects(informer store, 20 projects)", func() {
+		got, authErr := authz.AuthorizedProjects(t.Context(), principal, ActionRead, ResourceApplications, candidates)
+		if authErr != nil || len(got) != projects {
+			t.Fatalf("unexpected result: len=%d err=%v", len(got), authErr)
 		}
 	})
 }
