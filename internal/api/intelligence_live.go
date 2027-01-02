@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
@@ -67,21 +68,51 @@ func (s *IntelligenceServer) loadIntelligenceFleetSnapshot(ctx context.Context, 
 	if s.client == nil {
 		return snap
 	}
-	snap.Apps = s.listAuthorizedAppsForIntel(ctx, snap.Namespace, snap.Project)
-	snap.Releases = s.listAuthorizedReleasesForIntel(ctx, snap.Namespace, snap.Project)
-	snap.Stages = s.listAuthorizedStagesForIntel(ctx, snap.Namespace, snap.Project)
-	snap.Clusters = s.listAuthorizedClustersForIntel(ctx, snap.Namespace, snap.Project)
-	snap.Rollouts = s.listAuthorizedRolloutsForIntel(ctx, snap.Namespace, snap.Project)
-	snap.Providers = s.listProvidersForIntel(ctx, snap.Namespace)
-	if cases, err := listAuthorizedWorkflowConfigMaps(ctx, s.PaprikaServer, snap.Namespace, snap.Project, incidentCaseRecordMeta()); err == nil {
-		snap.IncidentCases = cases
-	}
-	if tasks, err := s.listAuthorizedAgentTasksForIntel(ctx, snap.Namespace, snap.Project); err == nil {
-		snap.AgentTasks = tasks
-	}
-	if runs, err := s.listAuthorizedWorkflowRuns(ctx, snap.Namespace, snap.Project); err == nil {
-		snap.WorkflowRuns = runs
-	}
+	var wg sync.WaitGroup
+	wg.Add(9)
+	go func() {
+		defer wg.Done()
+		snap.Apps = s.listAuthorizedAppsForIntel(ctx, snap.Namespace, snap.Project)
+	}()
+	go func() {
+		defer wg.Done()
+		snap.Releases = s.listAuthorizedReleasesForIntel(ctx, snap.Namespace, snap.Project)
+	}()
+	go func() {
+		defer wg.Done()
+		snap.Stages = s.listAuthorizedStagesForIntel(ctx, snap.Namespace, snap.Project)
+	}()
+	go func() {
+		defer wg.Done()
+		snap.Clusters = s.listAuthorizedClustersForIntel(ctx, snap.Namespace, snap.Project)
+	}()
+	go func() {
+		defer wg.Done()
+		snap.Rollouts = s.listAuthorizedRolloutsForIntel(ctx, snap.Namespace, snap.Project)
+	}()
+	go func() {
+		defer wg.Done()
+		snap.Providers = s.listProvidersForIntel(ctx, snap.Namespace)
+	}()
+	go func() {
+		defer wg.Done()
+		if cases, err := listAuthorizedWorkflowConfigMaps(ctx, s.PaprikaServer, snap.Namespace, snap.Project, incidentCaseRecordMeta()); err == nil {
+			snap.IncidentCases = cases
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		if tasks, err := s.listAuthorizedAgentTasksForIntel(ctx, snap.Namespace, snap.Project); err == nil {
+			snap.AgentTasks = tasks
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		if runs, err := s.listAuthorizedWorkflowRuns(ctx, snap.Namespace, snap.Project); err == nil {
+			snap.WorkflowRuns = runs
+		}
+	}()
+	wg.Wait()
 	return snap
 }
 
@@ -91,6 +122,7 @@ func (s *IntelligenceServer) listAuthorizedAppsForIntel(ctx context.Context, ns,
 	if err := s.client.List(ctx, &list, opts...); err != nil {
 		return nil
 	}
+	authCache := s.newListReadAuthCache(auth.ResourcePipelines)
 	out := make([]pipelinesv1alpha1.Application, 0, len(list.Items))
 	for i := range list.Items {
 		app := list.Items[i]
@@ -98,7 +130,7 @@ func (s *IntelligenceServer) listAuthorizedAppsForIntel(ctx context.Context, ns,
 		if proj != "" && appProj != proj {
 			continue
 		}
-		if s.authorizeNamespaceProject(auth.WithApplication(ctx, app.Name), app.Namespace, appProj, auth.ActionRead, auth.ResourcePipelines) != nil {
+		if !authCache.allowsNamespaceProjectExact(ctx, app.Namespace, appProj, app.Name) {
 			continue
 		}
 		out = append(out, app)
@@ -117,6 +149,7 @@ func (s *IntelligenceServer) listAuthorizedReleasesForIntel(ctx context.Context,
 	if err := s.client.List(ctx, &list, namespaceListOpts(ns)...); err != nil {
 		return nil
 	}
+	authCache := s.newListReadAuthCache(auth.ResourcePipelines)
 	out := make([]pipelinesv1alpha1.Release, 0, len(list.Items))
 	for i := range list.Items {
 		rel := list.Items[i]
@@ -124,7 +157,7 @@ func (s *IntelligenceServer) listAuthorizedReleasesForIntel(ctx context.Context,
 		if proj != "" && relProj != proj && rel.Labels[incidentCaseProjectLabel] != "" {
 			continue
 		}
-		if s.authorizeNamespaceProject(ctx, rel.Namespace, relProj, auth.ActionRead, auth.ResourcePipelines) != nil {
+		if !authCache.allowsNamespaceProjectExact(ctx, rel.Namespace, relProj, "") {
 			continue
 		}
 		out = append(out, rel)
@@ -144,11 +177,12 @@ func (s *IntelligenceServer) listAuthorizedStagesForIntel(ctx context.Context, n
 	if err := s.client.List(ctx, &list, namespaceListOpts(ns)...); err != nil {
 		return nil
 	}
+	authCache := s.newListReadAuthCache(auth.ResourcePipelines)
 	out := make([]pipelinesv1alpha1.Stage, 0, len(list.Items))
 	for i := range list.Items {
 		st := list.Items[i]
 		stProj := firstNonEmpty(st.Labels[incidentCaseProjectLabel], proj, auth.DefaultProjectName)
-		if s.authorizeNamespaceProject(ctx, st.Namespace, stProj, auth.ActionRead, auth.ResourcePipelines) != nil {
+		if !authCache.allowsNamespaceProjectExact(ctx, st.Namespace, stProj, "") {
 			continue
 		}
 		out = append(out, st)
@@ -167,11 +201,12 @@ func (s *IntelligenceServer) listAuthorizedClustersForIntel(ctx context.Context,
 	if err := s.client.List(ctx, &list, namespaceListOpts(ns)...); err != nil {
 		return nil
 	}
+	authCache := s.newListReadAuthCache(auth.ResourcePipelines)
 	out := make([]clustersv1alpha1.Cluster, 0, len(list.Items))
 	for i := range list.Items {
 		cl := list.Items[i]
 		clProj := firstNonEmpty(proj, auth.DefaultProjectName)
-		if s.authorizeNamespaceProject(ctx, cl.Namespace, clProj, auth.ActionRead, auth.ResourcePipelines) != nil {
+		if !authCache.allowsNamespaceProjectExact(ctx, cl.Namespace, clProj, "") {
 			continue
 		}
 		out = append(out, cl)
@@ -185,11 +220,12 @@ func (s *IntelligenceServer) listAuthorizedRolloutsForIntel(ctx context.Context,
 	if err := s.client.List(ctx, &list, namespaceListOpts(ns)...); err != nil {
 		return nil
 	}
+	authCache := s.newListReadAuthCache(auth.ResourcePipelines)
 	out := make([]rolloutsv1alpha1.Rollout, 0, len(list.Items))
 	for i := range list.Items {
 		ro := list.Items[i]
 		roProj := firstNonEmpty(ro.Labels[incidentCaseProjectLabel], proj, auth.DefaultProjectName)
-		if s.authorizeNamespaceProject(ctx, ro.Namespace, roProj, auth.ActionRead, auth.ResourcePipelines) != nil {
+		if !authCache.allowsNamespaceProjectExact(ctx, ro.Namespace, roProj, "") {
 			continue
 		}
 		out = append(out, ro)
@@ -231,9 +267,10 @@ func (s *IntelligenceServer) listAuthorizedAgentTasksForIntel(ctx context.Contex
 		}
 		return nil, fmt.Errorf("list agent tasks: %w", err)
 	}
+	authCache := s.newListReadAuthCache(auth.ResourcePipelines)
 	out := make([]*workflows.AgentTaskRecord, 0, len(list.Items))
 	for i := range list.Items {
-		if rec := s.decodeAuthorizedAgentTask(ctx, &list.Items[i], proj); rec != nil {
+		if rec := s.decodeAuthorizedAgentTask(ctx, &list.Items[i], proj, authCache); rec != nil {
 			out = append(out, rec)
 		}
 	}
@@ -241,7 +278,34 @@ func (s *IntelligenceServer) listAuthorizedAgentTasksForIntel(ctx context.Contex
 	return out, nil
 }
 
-func (s *IntelligenceServer) decodeAuthorizedAgentTask(ctx context.Context, cm *corev1.ConfigMap, proj string) *workflows.AgentTaskRecord {
+func (s *IntelligenceServer) decodeAuthorizedAgentTask(
+	ctx context.Context,
+	cm *corev1.ConfigMap,
+	proj string,
+	authCache *listReadAuthCache,
+) *workflows.AgentTaskRecord {
+	rec := s.decodeCachedAgentTask(cm)
+	if rec == nil {
+		return nil
+	}
+	if proj != "" && rec.Spec.Project != proj {
+		return nil
+	}
+	if !authCache.allowsNamespaceProjectExact(ctx, rec.Spec.Namespace, rec.Spec.Project, "") {
+		return nil
+	}
+	return rec
+}
+
+func (s *IntelligenceServer) decodeCachedAgentTask(cm *corev1.ConfigMap) *workflows.AgentTaskRecord {
+	cache := s.ensureWorkflowConfigCache()
+	if key, ok := workflowConfigCacheKeyFor(agentTaskKindValue, cm); ok {
+		if cached, hit := cache.get(&key); hit {
+			if rec, ok := cached.(*workflows.AgentTaskRecord); ok {
+				return rec
+			}
+		}
+	}
 	raw := cm.Data[agentTaskPayloadKey]
 	if strings.TrimSpace(raw) == "" {
 		return nil
@@ -250,11 +314,8 @@ func (s *IntelligenceServer) decodeAuthorizedAgentTask(ctx context.Context, cm *
 	if json.Unmarshal([]byte(raw), &rec) != nil || rec.TaskID == "" {
 		return nil
 	}
-	if proj != "" && rec.Spec.Project != proj {
-		return nil
-	}
-	if s.authorizeNamespaceProject(ctx, rec.Spec.Namespace, rec.Spec.Project, auth.ActionRead, auth.ResourcePipelines) != nil {
-		return nil
+	if key, ok := workflowConfigCacheKeyFor(agentTaskKindValue, cm); ok {
+		cache.put(&key, &rec)
 	}
 	return &rec
 }

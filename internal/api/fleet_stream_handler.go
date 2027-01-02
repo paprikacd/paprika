@@ -283,11 +283,16 @@ func (s *PaprikaServer) maybeSendFleetEvent(
 	if ev == nil || (ev.Seq > 0 && ev.Seq <= lastSeq) {
 		return lastSeq, nil
 	}
-	msg := buildFleetEventProto(ev, s.now().UnixMilli())
-	if !matchesFleetFilter(filter, msg) {
+	// Short-circuit event type filtering before decoding JSON or allocating
+	// the protobuf payload.
+	if !matchesFleetEventType(filter.eventTypes, ev.Type) {
 		return ev.Seq, nil
 	}
-	if !s.canSeeFleetEvent(ctx, ev, msg) {
+	msg, auditPrincipal, auditValid := buildFleetEventProto(ev, s.now().UnixMilli())
+	if filter.namespace != "" && msg.Namespace != filter.namespace {
+		return ev.Seq, nil
+	}
+	if !s.canSeeFleetEvent(ctx, msg, auditPrincipal, auditValid) {
 		return ev.Seq, nil
 	}
 	if err := sink.Send(msg); err != nil {
@@ -296,22 +301,27 @@ func (s *PaprikaServer) maybeSendFleetEvent(
 	return ev.Seq, nil
 }
 
-func matchesFleetFilter(filter fleetStreamFilter, msg *paprikav1.FleetEvent) bool {
-	if len(filter.eventTypes) > 0 && !filter.eventTypes[strings.ToLower(msg.EventType)] {
-		return false
+func matchesFleetEventType(allowed map[string]bool, eventType string) bool {
+	if len(allowed) == 0 {
+		return true
 	}
-	if filter.namespace != "" && msg.Namespace != filter.namespace {
-		return false
+	if allowed[eventType] {
+		return true
 	}
-	return true
+	return allowed[strings.ToLower(eventType)]
 }
 
-func (s *PaprikaServer) canSeeFleetEvent(ctx context.Context, raw *events.Event, msg *paprikav1.FleetEvent) bool {
+func (s *PaprikaServer) canSeeFleetEvent(
+	ctx context.Context,
+	msg *paprikav1.FleetEvent,
+	auditPrincipal string,
+	auditValid bool,
+) bool {
 	if s.authorizer == nil {
 		return true
 	}
 	if msg.EventType == events.TypeAudit {
-		return s.canSeeAuditEvent(ctx, raw)
+		return s.canSeeAuditEvent(ctx, msg.Namespace, auditPrincipal, auditValid)
 	}
 	res := fleetEventAuthResource(msg.EventType)
 	if msg.EventType == events.TypeApplication && msg.Namespace != "" && msg.Name != "" && s.client != nil {
@@ -323,15 +333,14 @@ func (s *PaprikaServer) canSeeFleetEvent(ctx context.Context, raw *events.Event,
 	return s.authorizeProject(ctx, auth.ActionRead, res, msg.Namespace, "") == nil
 }
 
-func (s *PaprikaServer) canSeeAuditEvent(ctx context.Context, raw *events.Event) bool {
-	var auditPayload events.AuditPayload
-	if err := json.Unmarshal(raw.Payload, &auditPayload); err != nil {
+func (s *PaprikaServer) canSeeAuditEvent(ctx context.Context, namespace, auditPrincipal string, auditValid bool) bool {
+	if !auditValid {
 		return false
 	}
-	if p := auth.PrincipalFromContext(ctx); p != nil && auditPayload.Principal == p.Subject {
+	if p := auth.PrincipalFromContext(ctx); p != nil && auditPrincipal == p.Subject {
 		return true
 	}
-	return s.authorizeProject(ctx, auth.ActionAdmin, auth.ResourceApplications, auditPayload.Namespace, "") == nil
+	return s.authorizeProject(ctx, auth.ActionAdmin, auth.ResourceApplications, namespace, "") == nil
 }
 
 func fleetEventAuthResource(eventType string) auth.Resource {
@@ -347,7 +356,7 @@ func fleetEventAuthResource(eventType string) auth.Resource {
 	}
 }
 
-func buildFleetEventProto(ev *events.Event, fallbackMs int64) *paprikav1.FleetEvent {
+func buildFleetEventProto(ev *events.Event, fallbackMs int64) (msg *paprikav1.FleetEvent, auditPrincipal string, auditValid bool) {
 	tsMs := fallbackMs
 	if !ev.Timestamp.IsZero() {
 		tsMs = ev.Timestamp.UnixMilli()
@@ -366,8 +375,9 @@ func buildFleetEventProto(ev *events.Event, fallbackMs int64) *paprikav1.FleetEv
 			out.Name = ap.Name
 			out.Reason = ap.Action
 			out.Message = ap.Error
+			return out, ap.Principal, true
 		}
-		return out
+		return out, "", false
 	}
 	var payload events.EventPayload
 	if json.Unmarshal(ev.Payload, &payload) == nil {
@@ -379,5 +389,5 @@ func buildFleetEventProto(ev *events.Event, fallbackMs int64) *paprikav1.FleetEv
 		out.Reason = payload.Reason
 		out.Message = payload.Message
 	}
-	return out
+	return out, "", false
 }

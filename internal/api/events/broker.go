@@ -29,6 +29,56 @@ const (
 	defaultSubscriberCap   = 64
 )
 
+var topicDashboardMetricOpt = metric.WithAttributes(attribute.String("topic", TopicDashboard))
+
+// topicHistory is a fixed-capacity circular ring buffer of recent events for
+// one topic. Reusing a fixed slice avoids sliding-window reallocations and
+// overwrites evicted pointers immediately so GC can reclaim them.
+type topicHistory struct {
+	buf   []*Event
+	start int
+	count int
+}
+
+func (h *topicHistory) push(ev *Event, capLimit int) {
+	if capLimit <= 0 {
+		capLimit = defaultHistoryCapacity
+	}
+	if len(h.buf) < capLimit {
+		h.buf = append(h.buf, ev)
+		h.count = len(h.buf)
+		return
+	}
+	h.buf[h.start] = ev
+	h.start = (h.start + 1) % capLimit
+	h.count = capLimit
+}
+
+func (h *topicHistory) oldest() *Event {
+	if h == nil || h.count == 0 {
+		return nil
+	}
+	return h.buf[h.start]
+}
+
+func (h *topicHistory) collectAfter(afterSeq uint64) []*Event {
+	if h == nil || h.count == 0 {
+		return nil
+	}
+	var out []*Event
+	n := len(h.buf)
+	for i := range h.count {
+		ev := h.buf[(h.start+i)%n]
+		if ev.Seq > afterSeq {
+			if out == nil {
+				out = make([]*Event, 0, h.count-i)
+			}
+			out = append(out, ev)
+		}
+	}
+	return out
+}
+
 type subscriber struct {
 	ch       chan *Event
 	overflow chan struct{}
@@ -69,7 +119,7 @@ func randomInstanceID() string {
 type Broker struct {
 	mu          sync.RWMutex
 	subscribers map[string][]*subscriber
-	history     map[string][]*Event
+	history     map[string]*topicHistory
 	historyCap  int
 	seq         uint64
 	instanceID  string
@@ -87,7 +137,7 @@ func NewBroker(log logr.Logger) *Broker {
 	}
 	return &Broker{
 		subscribers: make(map[string][]*subscriber),
-		history:     make(map[string][]*Event),
+		history:     make(map[string]*topicHistory),
 		historyCap:  defaultHistoryCapacity,
 		instanceID:  randomInstanceID(),
 		log:         log,
@@ -121,7 +171,7 @@ func NewRedisBrokerWithContext(ctx context.Context, client redis.UniversalClient
 	ctx, cancel := context.WithCancel(ctx)
 	b := &Broker{
 		subscribers: make(map[string][]*subscriber),
-		history:     make(map[string][]*Event),
+		history:     make(map[string]*topicHistory),
 		historyCap:  defaultHistoryCapacity,
 		instanceID:  randomInstanceID(),
 		redis:       client,
@@ -239,19 +289,14 @@ func (b *Broker) replaySinceLocked(topic string, afterSeq uint64) ([]*Event, boo
 		return nil, true
 	}
 	ring := b.history[topic]
-	if len(ring) == 0 {
+	oldest := ring.oldest()
+	if oldest == nil {
 		return nil, afterSeq < b.seq
 	}
-	if ring[0].Seq > afterSeq+1 {
+	if oldest.Seq > afterSeq+1 {
 		return nil, true
 	}
-	var out []*Event
-	for _, ev := range ring {
-		if ev.Seq > afterSeq {
-			out = append(out, ev)
-		}
-	}
-	return out, false
+	return ring.collectAfter(afterSeq), false
 }
 
 // Unsubscribe removes a subscriber channel from the given topic.
@@ -262,11 +307,19 @@ func (b *Broker) Unsubscribe(ctx context.Context, topic string, ch <-chan *Event
 	defer b.mu.Unlock()
 	subs := b.subscribers[topic]
 	for i, s := range subs {
-		if s.ch == ch {
-			close(s.ch)
-			b.subscribers[topic] = append(subs[:i], subs[i+1:]...)
-			return
+		if s.ch != ch {
+			continue
 		}
+		close(s.ch)
+		copy(subs[i:], subs[i+1:])
+		subs[len(subs)-1] = nil
+		remaining := subs[:len(subs)-1]
+		if len(remaining) == 0 {
+			delete(b.subscribers, topic)
+		} else {
+			b.subscribers[topic] = remaining
+		}
+		return
 	}
 }
 
@@ -275,7 +328,11 @@ func (b *Broker) Publish(ctx context.Context, topic string, event *Event) {
 	if event == nil {
 		return
 	}
-	paprikametrics.EventsPublished.Add(ctx, 1, metric.WithAttributes(attribute.String("topic", topic)))
+	if topic == TopicDashboard {
+		paprikametrics.EventsPublished.Add(ctx, 1, topicDashboardMetricOpt)
+	} else {
+		paprikametrics.EventsPublished.Add(ctx, 1, metric.WithAttributes(attribute.String("topic", topic)))
+	}
 	stamped := b.publishLocal(topic, event)
 	if b.redis != nil && stamped != nil {
 		wire := *stamped
@@ -303,20 +360,17 @@ func (b *Broker) publishLocal(topic string, event *Event) *Event {
 	if copied.Timestamp.IsZero() {
 		copied.Timestamp = time.Now().UTC()
 	}
-	b.history[topic] = append(b.history[topic], &copied)
-	capLimit := b.historyCap
-	if capLimit <= 0 {
-		capLimit = defaultHistoryCapacity
+	ring := b.history[topic]
+	if ring == nil {
+		ring = &topicHistory{}
+		b.history[topic] = ring
 	}
-	if len(b.history[topic]) > capLimit {
-		b.history[topic] = b.history[topic][len(b.history[topic])-capLimit:]
-	}
+	ring.push(&copied, b.historyCap)
 
-	subs := make([]*subscriber, len(b.subscribers[topic]))
-	copy(subs, b.subscribers[topic])
-	b.mu.Unlock()
-
-	for _, s := range subs {
+	// Fan out non-blockingly under b.mu so publishers avoid copying the
+	// subscriber slice and concurrent Unsubscribe/Close cannot close s.ch
+	// mid-send.
+	for _, s := range b.subscribers[topic] {
 		select {
 		case s.ch <- &copied:
 		default:
@@ -328,6 +382,7 @@ func (b *Broker) publishLocal(topic string, event *Event) *Event {
 			}
 		}
 	}
+	b.mu.Unlock()
 	return &copied
 }
 

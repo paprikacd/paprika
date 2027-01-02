@@ -129,3 +129,27 @@ func (c *listReadAuthCache) allowsNamespaceProject(ctx context.Context, namespac
 	c.decisions[key] = allowed
 	return allowed
 }
+
+func (c *listReadAuthCache) allowsNamespaceProjectExact(ctx context.Context, ns, project, appName string) bool {
+	if c.server.authorizer == nil {
+		return true
+	}
+	cacheApp := ""
+	if c.byRole {
+		cacheApp = appName
+	}
+	key := listAuthDecisionKey{namespace: ns, project: project, appName: cacheApp}
+	if allowed, cached := c.decisions[key]; cached {
+		return allowed
+	}
+	authCtx := ctx
+	if appName != "" {
+		authCtx = auth.WithApplication(ctx, appName)
+	}
+	allowed := c.server.authorizeNamespaceProject(authCtx, ns, project, auth.ActionRead, c.resource) == nil
+	if c.decisions == nil {
+		c.decisions = make(map[listAuthDecisionKey]bool, 8)
+	}
+	c.decisions[key] = allowed
+	return allowed
+}

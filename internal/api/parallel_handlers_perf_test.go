@@ -9,15 +9,19 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/stretchr/testify/require"
+	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
+	clustersv1alpha1 "github.com/benebsworth/paprika/api/clusters/v1alpha1"
+	observabilityv1alpha1 "github.com/benebsworth/paprika/api/observability/v1alpha1"
 	pipelinesv1alpha1 "github.com/benebsworth/paprika/api/pipelines/v1alpha1"
 	rolloutsv1alpha1 "github.com/benebsworth/paprika/api/rollouts/v1alpha1"
 	"github.com/benebsworth/paprika/internal/api/auth"
+	"github.com/benebsworth/paprika/internal/api/events"
 	paprikav1 "github.com/benebsworth/paprika/internal/api/paprika/v1"
 	"github.com/benebsworth/paprika/internal/fleet"
 )
@@ -58,6 +62,9 @@ func (b *barrierClient) Get(ctx context.Context, key client.ObjectKey, obj clien
 func newParallelHandlerTestScheme(tb testing.TB) *runtime.Scheme {
 	tb.Helper()
 	scheme := runtime.NewScheme()
+	require.NoError(tb, corev1.AddToScheme(scheme))
+	require.NoError(tb, clustersv1alpha1.AddToScheme(scheme))
+	require.NoError(tb, observabilityv1alpha1.AddToScheme(scheme))
 	require.NoError(tb, pipelinesv1alpha1.AddToScheme(scheme))
 	require.NoError(tb, rolloutsv1alpha1.AddToScheme(scheme))
 	return scheme
@@ -233,6 +240,70 @@ func BenchmarkLatestAuthorizedRolloutReceiptTimestamp(b *testing.B) {
 		ok, ts := srv.latestAuthorizedRolloutReceiptTimestamp(ctx, items)
 		if !ok || ts == 0 {
 			b.Fatalf("expected receipts, got ok=%v ts=%d", ok, ts)
+		}
+	}
+}
+
+func TestLoadIntelligenceFleetSnapshotRunsListsConcurrently(t *testing.T) {
+	t.Parallel()
+
+	scheme := newParallelHandlerTestScheme(t)
+	app := &pipelinesv1alpha1.Application{
+		ObjectMeta: metav1.ObjectMeta{Namespace: "prod", Name: "checkout"},
+	}
+	base := fake.NewClientBuilder().WithScheme(scheme).WithObjects(app).Build()
+	tracked := &barrierClient{Client: base, delay: 25 * time.Millisecond}
+	baseServer := NewPaprikaServer(tracked, nil)
+	intel := NewIntelligenceServer(baseServer)
+
+	snap := intel.loadIntelligenceFleetSnapshot(context.Background(), "prod", "")
+	require.Len(t, snap.Apps, 1)
+	require.GreaterOrEqual(t, tracked.maxInFlight.Load(), int32(4))
+}
+
+type noopFleetSink struct{}
+
+func (noopFleetSink) Send(*paprikav1.FleetEvent) error { return nil }
+
+func BenchmarkMaybeSendFleetEventFilteredOut(b *testing.B) {
+	srv := NewPaprikaServer(nil, nil)
+	filter := fleetStreamFilter{
+		eventTypes: map[string]bool{events.TypeApplication: true},
+	}
+	ev := &events.Event{
+		Seq:       42,
+		Type:      events.TypeRollout,
+		Payload:   []byte(`{"resource_type":"rollout","namespace":"prod","name":"checkout","phase":"Progressing"}`),
+		Timestamp: time.Now().UTC(),
+	}
+	ctx := context.Background()
+	b.ReportAllocs()
+	b.ResetTimer()
+	for range b.N {
+		if _, err := srv.maybeSendFleetEvent(ctx, filter, ev, 0, noopFleetSink{}); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+
+func BenchmarkMaybeSendFleetEventAudit(b *testing.B) {
+	srv := NewPaprikaServer(nil, nil)
+	srv.authorizer = auth.NewRBACAuthorizer([]auth.RBACRule{
+		{Subjects: []string{"alice"}, Actions: []string{"*"}, Resources: []string{"*"}, Namespaces: []string{"*"}, Projects: []string{"*"}},
+	})
+	filter := fleetStreamFilter{}
+	ev := &events.Event{
+		Seq:       42,
+		Type:      events.TypeAudit,
+		Payload:   []byte(`{"principal":"alice","action":"sync","resource":"applications","namespace":"prod","name":"checkout"}`),
+		Timestamp: time.Now().UTC(),
+	}
+	ctx := auth.WithPrincipal(context.Background(), &auth.Principal{Subject: "alice"})
+	b.ReportAllocs()
+	b.ResetTimer()
+	for range b.N {
+		if _, err := srv.maybeSendFleetEvent(ctx, filter, ev, 0, noopFleetSink{}); err != nil {
+			b.Fatal(err)
 		}
 	}
 }
