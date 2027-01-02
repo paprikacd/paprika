@@ -219,6 +219,15 @@ func insightsReverseProxy(u *url.URL, token string) (*httputil.ReverseProxy, err
 				}
 			}
 			pr.Out.Header.Set("Accept", "application/json")
+			// Forward gzip explicitly so Go's http.Transport does not transparently
+			// decompress Insights' compressed JSON only to send raw JSON to the browser.
+			// When the client does not advertise gzip, pin identity so Insights skips
+			// unnecessary compression.
+			if acceptsGzipEncoding(pr.In.Header.Get("Accept-Encoding")) {
+				pr.Out.Header.Set("Accept-Encoding", "gzip")
+			} else {
+				pr.Out.Header.Set("Accept-Encoding", "identity")
+			}
 			pr.Out.Header.Set("Authorization", "Bearer "+token)
 			if delegated, ok := pr.In.Context().Value(insightsObserveTokenKey{}).(string); ok {
 				pr.Out.Header.Set("X-Paprika-Observe-Token", delegated)
@@ -283,6 +292,7 @@ func setInsightsRevisionHeaders(header http.Header, stamp insightsRevisionStamp)
 }
 
 func insightsProxyRequestHandler(proxy http.Handler, cfg auth.Config, issuer string) http.Handler {
+	var delegatedCache observeTokenCache
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !strings.HasPrefix(r.URL.Path, InsightsPrefix+"/") {
 			insightsProxyError(w, 404, "Insights endpoint not found")
@@ -297,13 +307,19 @@ func insightsProxyRequestHandler(proxy http.Handler, cfg auth.Config, issuer str
 				insightsProxyError(w, http.StatusUnauthorized, "authentication required")
 				return
 			}
-			delegated, err := auth.IssueTokenWithOptions(auth.TokenOptions{
-				Subject: principal.Subject, Email: principal.Email, Name: principal.Name,
-				EmailVerified: principal.EmailVerified,
-				Groups:        append([]string{}, principal.Groups...),
-				Agent:         principal.Agent,
-				Audience:      "paprika-observability", Issuer: issuer, Scope: "paprika:observe",
-				TTL: 30 * time.Second, Secret: cfg.TokenSecret,
+			delegated, err := delegatedCache.getOrMint(cfg.TokenSecret, issuer, principal, func() (string, error) {
+				tok, mintErr := auth.IssueTokenWithOptions(auth.TokenOptions{
+					Subject: principal.Subject, Email: principal.Email, Name: principal.Name,
+					EmailVerified: principal.EmailVerified,
+					Groups:        append([]string{}, principal.Groups...),
+					Agent:         principal.Agent,
+					Audience:      "paprika-observability", Issuer: issuer, Scope: "paprika:observe",
+					TTL: insightsObserveTokenTTL, Secret: cfg.TokenSecret,
+				})
+				if mintErr != nil {
+					return "", fmt.Errorf("issue delegated observability token: %w", mintErr)
+				}
+				return tok, nil
 			})
 			if err != nil {
 				insightsProxyError(w, 503, "Observability authorization is unavailable")

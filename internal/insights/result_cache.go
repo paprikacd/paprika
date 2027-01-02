@@ -4,10 +4,11 @@ import (
 	"container/list"
 	"context"
 	"crypto/sha256"
+	"encoding/binary"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"sync"
 	"time"
 
@@ -108,15 +109,38 @@ func newResultCache(maxBytes int, metrics resultCacheMetrics, now func() time.Ti
 }
 
 // resultKey is the cache key of a resolved query under an authorization scope. It
-// is empty when the query cannot be encoded, and an empty key must never be
+// is empty when the query contains non-finite bounds, and an empty key must never be
 // cached or joined.
 func resultKey(scope string, q *Query) string {
-	raw, err := json.Marshal([]any{scope, q.ProviderID, q.Kind, q.Query, q.Start, q.End, q.Step, q.TraceID})
-	if err != nil {
+	if math.IsNaN(q.Start) || math.IsInf(q.Start, 0) ||
+		math.IsNaN(q.End) || math.IsInf(q.End, 0) ||
+		math.IsNaN(q.Step) || math.IsInf(q.Step, 0) {
 		return ""
 	}
-	sum := sha256.Sum256(raw)
+	var stackBuf [512]byte
+	buf := stackBuf[:0]
+	buf = appendResultKeyString(buf, scope)
+	buf = appendResultKeyString(buf, q.ProviderID)
+	buf = appendResultKeyString(buf, q.Kind)
+	buf = appendResultKeyString(buf, q.Query)
+	buf = appendResultKeyFloat(buf, q.Start)
+	buf = appendResultKeyFloat(buf, q.End)
+	buf = appendResultKeyFloat(buf, q.Step)
+	buf = appendResultKeyString(buf, q.TraceID)
+	sum := sha256.Sum256(buf)
 	return hex.EncodeToString(sum[:])
+}
+
+func appendResultKeyString(buf []byte, s string) []byte {
+	buf = binary.LittleEndian.AppendUint64(buf, uint64(len(s)))
+	return append(buf, s...)
+}
+
+func appendResultKeyFloat(buf []byte, f float64) []byte {
+	if f == 0 {
+		f = 0 // Normalize -0.0 to +0.0 to match JSON number semantics.
+	}
+	return binary.LittleEndian.AppendUint64(buf, math.Float64bits(f))
 }
 
 // resultScope is the authorization scope a result is cached under. A local provider

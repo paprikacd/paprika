@@ -78,20 +78,39 @@ func (b *authorizedBackend) AuthorizationScope(ctx context.Context) (string, err
 }
 
 func (b *authorizedBackend) ListProviders(ctx context.Context) ([]ProviderInfo, error) {
-	if _, err := b.principal(ctx); err != nil {
+	p, err := b.principal(ctx)
+	if err != nil {
 		return nil, err
 	}
 	providers, err := b.backend.ListProviders(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("list authorized observability providers: %w", err)
 	}
+	permCtx := auth.WithPermission(ctx, auth.PermissionSignalsQuery)
+	allowedNS := make(map[string]bool, 8)
 	visible := make([]ProviderInfo, 0, len(providers))
 	for _, provider := range providers {
-		if err := b.authorize(ctx, provider.Name); err == nil {
+		if b.canListProvider(permCtx, p, provider.Name, allowedNS) {
 			visible = append(visible, provider)
 		}
 	}
 	return visible, nil
+}
+
+func (b *authorizedBackend) canListProvider(permCtx context.Context, p *auth.Principal, provider string, allowedNS map[string]bool) bool {
+	if provider != "" && slices.Contains(b.appOnly, provider) {
+		return false
+	}
+	namespace, name, found := strings.Cut(provider, "/")
+	if !found || namespace == "" || name == "" || strings.Contains(name, "/") {
+		return false
+	}
+	if ok, seen := allowedNS[namespace]; seen {
+		return ok
+	}
+	ok := b.authorizer.Authorize(permCtx, p, auth.ActionRead, auth.ResourceObservabilityProviders, namespace, "") == nil
+	allowedNS[namespace] = ok
+	return ok
 }
 
 //nolint:gocritic // QueryRequest travels by value to satisfy the shared Backend interface.

@@ -3,10 +3,14 @@ package observabilitygateway
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
+	"sync"
 
 	"connectrpc.com/connect"
 	"github.com/go-logr/logr"
@@ -35,14 +39,93 @@ const (
 // sentence reaches the caller.
 var errProviderTypeUnavailable = errors.New(reasonProviderTypeUnavailable)
 
+type cachedCatalogJSON struct {
+	body []byte
+	etag string
+}
+
+var (
+	catalogSummariesOnce   sync.Once
+	catalogSummariesCached cachedCatalogJSON
+	catalogTypeCache       sync.Map
+)
+
+func cachedCatalogSummaries() cachedCatalogJSON {
+	catalogSummariesOnce.Do(func() {
+		encoded, err := json.Marshal(map[string]any{"types": catalog.Summaries()})
+		if err != nil {
+			return
+		}
+		sum := sha256.Sum256(encoded)
+		catalogSummariesCached = cachedCatalogJSON{
+			body: encoded,
+			etag: `"` + hex.EncodeToString(sum[:]) + `"`,
+		}
+	})
+	return catalogSummariesCached
+}
+
+func cachedCatalogType(providerType string) (cachedCatalogJSON, bool) {
+	if cached, ok := catalogTypeCache.Load(providerType); ok {
+		if entry, valid := cached.(cachedCatalogJSON); valid {
+			return entry, true
+		}
+	}
+	info, ok := catalog.Get(providerType)
+	if !ok {
+		return cachedCatalogJSON{}, false
+	}
+	encoded, err := json.Marshal(info)
+	if err != nil {
+		return cachedCatalogJSON{}, false
+	}
+	sum := sha256.Sum256(encoded)
+	entry := cachedCatalogJSON{
+		body: encoded,
+		etag: `"` + hex.EncodeToString(sum[:]) + `"`,
+	}
+	catalogTypeCache.Store(providerType, entry)
+	return entry, true
+}
+
+func writeCachedCatalogJSON(w http.ResponseWriter, r *http.Request, entry cachedCatalogJSON) {
+	w.Header().Set("ETag", entry.etag)
+	if matchesCatalogETag(r.Header.Get("If-None-Match"), entry.etag) {
+		w.WriteHeader(http.StatusNotModified)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	// #nosec G705 -- json.Marshal escapes HTML and serves compile-time static provider catalog metadata.
+	_, _ = w.Write(entry.body) //nolint:errcheck // The response has started; a failed connection cannot be recovered.
+}
+
+func matchesCatalogETag(header, current string) bool {
+	if header == "" || current == "" {
+		return false
+	}
+	for candidate := range strings.SplitSeq(header, ",") {
+		tag := strings.TrimSpace(candidate)
+		if tag == "*" || tag == current || strings.TrimPrefix(tag, "W/") == current {
+			return true
+		}
+	}
+	return false
+}
+
 // CatalogHandler serves GET <routePrefix>/api/catalog: the provider-type
 // library list the console's library browser renders — one light summary
 // per backend the gateway can connect to, in the catalog's deterministic
 // Vendor-then-DisplayName order. Protection is RequireObserveScope, applied
 // by the caller; entries are read-only metadata, safe to serialize as-is.
 func CatalogHandler() http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		writeGatewayJSON(w, http.StatusOK, map[string]any{"types": catalog.Summaries()})
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		entry := cachedCatalogSummaries()
+		if len(entry.body) == 0 {
+			writeGatewayJSON(w, http.StatusOK, map[string]any{"types": catalog.Summaries()})
+			return
+		}
+		writeCachedCatalogJSON(w, r, entry)
 	})
 }
 
@@ -54,13 +137,13 @@ func CatalogHandler() http.Handler {
 // is RequireObserveScope, applied by the caller.
 func CatalogTypeHandler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		info, ok := catalog.Get(r.PathValue("type"))
+		entry, ok := cachedCatalogType(r.PathValue("type"))
 		if !ok {
 			writeGatewayJSON(w, http.StatusNotFound,
 				gatewayError{Error: "invalid_request", ErrorDescription: reasonUnknownProviderType})
 			return
 		}
-		writeGatewayJSON(w, http.StatusOK, info)
+		writeCachedCatalogJSON(w, r, entry)
 	})
 }
 
