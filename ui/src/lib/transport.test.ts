@@ -18,6 +18,7 @@ vi.mock("./browser-session", () => ({
 
 import {
   clearInFlightReads,
+  createTransport,
   deduplicatedSessionFetch,
   isRenewableRead,
   plainRefusal,
@@ -146,5 +147,17 @@ describe("deduplicatedSessionFetch", () => {
     c3.abort(new Error("sole-caller cancelled"))
     await expect(p3).rejects.toThrow("sole-caller cancelled")
     expect(soleSignal?.aborted).toBe(true)
+  })
+})
+
+describe("createTransport", () => {
+  it("reuses singleton transports per wire format", () => {
+    const json1 = createTransport()
+    const json2 = createTransport({ useBinaryFormat: false })
+    const bin1 = createTransport({ useBinaryFormat: true })
+    const bin2 = createTransport({ useBinaryFormat: true })
+    expect(json1).toBe(json2)
+    expect(bin1).toBe(bin2)
+    expect(json1).not.toBe(bin1)
   })
 })

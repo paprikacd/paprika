@@ -4,6 +4,7 @@ import {
   collectApplicationTargets,
   formatFleetEventForNotifications,
   isFleetStreamRoute,
+  planStreamInvalidations,
 } from "./fleet-stream-bridge"
 
 describe("fleet-stream-bridge helpers", () => {
@@ -57,6 +58,20 @@ describe("fleet-stream-bridge helpers", () => {
       { namespace: "payments", name: "ledger" },
     ])
     expect(targets).toEqual([
+      { namespace: "commerce", name: "checkout-api" },
+      { namespace: "payments", name: "ledger" },
+    ])
+  })
+
+  it("classifies rollout and cluster stream events into targeted invalidation flags", () => {
+    const plan = planStreamInvalidations([
+      { resourceType: "Rollout", namespace: "commerce", name: "checkout-api" },
+      { resourceType: "Cluster", namespace: "paprika-system", name: "prod-eu-1" },
+      { resourceType: "Application", namespace: "payments", name: "ledger" },
+    ])
+    expect(plan.invalidateRollouts).toBe(true)
+    expect(plan.invalidateClusters).toBe(true)
+    expect(plan.applications).toEqual([
       { namespace: "commerce", name: "checkout-api" },
       { namespace: "payments", name: "ledger" },
     ])

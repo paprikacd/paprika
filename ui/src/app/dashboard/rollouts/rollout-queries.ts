@@ -1,6 +1,6 @@
 "use client"
 
-import { useQuery } from "@tanstack/react-query"
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
 
 import type {
   AbortRolloutResponse,
@@ -97,6 +97,7 @@ export function useRolloutList(
     queryFn: () =>
       client.listRollouts(namespace ? { namespace } : {}),
     enabled,
+    placeholderData: keepPreviousData,
     refetchInterval: FLEET_REFRESH_INTERVAL_MS,
   })
 }
@@ -121,6 +122,7 @@ export function useRolloutHistory(
         pageSize: HISTORY_PAGE_SIZE,
       }),
     enabled,
+    placeholderData: keepPreviousData,
     refetchInterval: FLEET_REFRESH_INTERVAL_MS,
   })
 }
@@ -175,6 +177,7 @@ export function useAnalysisRuns(
     queryKey: ["rollouts", "analysis-runs", namespace],
     queryFn: () => client.listAnalysisRuns(namespace ? { namespace } : {}),
     enabled: enabled && Boolean(namespace),
+    placeholderData: keepPreviousData,
     refetchInterval: FOCUSED_REFRESH_INTERVAL_MS,
   })
 }

@@ -202,9 +202,11 @@ type PaprikaServer struct {
 	streamEngine     *stream.Engine
 	streamEngineOnce sync.Once
 
-	// treeDetailFlight coalesces concurrent live Kubernetes fan-outs in
-	// GetResourceTreeDetailed for the exact same authorized Application revision.
+	// treeFlight, treeDetailFlight, and capacityFlight coalesce concurrent live
+	// Kubernetes and capacity-provider fan-outs for already-authorized reads.
+	treeFlight       singleflight.Group
 	treeDetailFlight singleflight.Group
+	capacityFlight   singleflight.Group
 }
 
 // NewPaprikaServer creates a new PaprikaServer with the given Kubernetes client.

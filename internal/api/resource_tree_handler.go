@@ -38,6 +38,10 @@ var childDiscovery = map[string][]string{
 // GetResourceTree returns a flat list of all resources in the application's
 // resource tree — managed roots plus live children discovered via owner
 // references. The UI builds the tree from parent_kind/parent_name fields.
+//
+// Concurrent callers already authorized for the exact same Application revision
+// coalesce their live Kubernetes discovery through treeFlight and each receives
+// an independent protobuf clone.
 func (s *PaprikaServer) GetResourceTree(
 	ctx context.Context,
 	req *connect.Request[paprikav1.GetResourceTreeRequest],
@@ -50,6 +54,36 @@ func (s *PaprikaServer) GetResourceTree(
 		return nil, connect.NewError(connect.CodePermissionDenied, err)
 	}
 
+	flightKey := fmt.Sprintf("%s/%s/%s/%s", app.Namespace, app.Name, app.UID, app.ResourceVersion)
+	ch := s.treeFlight.DoChan(flightKey, func() (any, error) {
+		sharedCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), resourceTreeFlightTimeout)
+		defer cancel()
+		return s.buildResourceTree(sharedCtx, &app), nil
+	})
+
+	select {
+	case <-ctx.Done():
+		return nil, connect.NewError(connect.CodeCanceled, ctx.Err())
+	case res := <-ch:
+		if res.Err != nil {
+			return nil, res.Err
+		}
+		resp, ok := res.Val.(*paprikav1.GetResourceTreeResponse)
+		if !ok {
+			return nil, connect.NewError(connect.CodeInternal, fmt.Errorf("unexpected resource tree result type %T", res.Val))
+		}
+		cloned, ok := proto.Clone(resp).(*paprikav1.GetResourceTreeResponse)
+		if !ok {
+			return nil, connect.NewError(connect.CodeInternal, errors.New("failed to clone resource tree response"))
+		}
+		return connect.NewResponse(cloned), nil
+	}
+}
+
+func (s *PaprikaServer) buildResourceTree(
+	ctx context.Context,
+	app *pipelinesv1alpha1.Application,
+) *paprikav1.GetResourceTreeResponse {
 	// Build lookup maps from Application status.
 	healthMap := make(map[string]string, len(app.Status.ResourceHealth))
 	msgMap := make(map[string]string, len(app.Status.ResourceHealth))
@@ -76,11 +110,11 @@ func (s *PaprikaServer) GetResourceTree(
 	// Discover live children on the cluster the application is deployed to, not
 	// on the one this server runs in. A cluster that cannot be read yields the
 	// managed nodes alone rather than another cluster's children.
-	target, targetErr := s.applicationTargetCluster(ctx, &app)
+	target, targetErr := s.applicationTargetCluster(ctx, app)
 	dyn := s.targetDynamicClientOrNil(ctx, target, targetErr)
 	nodes = append(nodes, s.discoverChildren(ctx, dyn, app.Namespace, nodes)...)
 
-	return connect.NewResponse(&paprikav1.GetResourceTreeResponse{Nodes: nodes}), nil
+	return &paprikav1.GetResourceTreeResponse{Nodes: nodes}
 }
 
 const resourceTreeFlightTimeout = 15 * time.Second

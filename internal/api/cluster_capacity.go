@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"google.golang.org/protobuf/proto"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
@@ -92,6 +93,30 @@ func (s *PaprikaServer) clusterCapacity(ctx context.Context, namespace, name str
 		return reported
 	}
 
+	key := namespace + "/" + name
+	ch := s.capacityFlight.DoChan(key, func() (any, error) {
+		sharedCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), capacityReadTimeout)
+		defer cancel()
+		return s.readLiveClusterCapacity(sharedCtx, namespace, name), nil
+	})
+
+	select {
+	case <-ctx.Done():
+		return unavailableClusterCapacity(capacityReadFailedReason)
+	case res := <-ch:
+		capMsg, ok := res.Val.(*paprikav1.ClusterCapacity)
+		if !ok || capMsg == nil {
+			return unavailableClusterCapacity(capacityReadFailedReason)
+		}
+		cloned, ok := proto.Clone(capMsg).(*paprikav1.ClusterCapacity)
+		if !ok {
+			return unavailableClusterCapacity(capacityReadFailedReason)
+		}
+		return cloned
+	}
+}
+
+func (s *PaprikaServer) readLiveClusterCapacity(ctx context.Context, namespace, name string) *paprikav1.ClusterCapacity {
 	outcome := s.readCapacity(ctx, s.capacityScope(ctx, namespace, name), namespace+"/"+name)
 
 	capMsg := &paprikav1.ClusterCapacity{
@@ -101,6 +126,15 @@ func (s *PaprikaServer) clusterCapacity(ctx context.Context, namespace, name str
 	}
 	s.recordClusterCapacitySample(namespace, name, capMsg)
 	return capMsg
+}
+
+func unavailableClusterCapacity(reason string) *paprikav1.ClusterCapacity {
+	sample := dataprovider.Sample{State: dataprovider.StateError, Reason: reason}
+	meter := dataprovider.Meter{Used: sample, Requested: sample, Allocatable: sample}
+	return &paprikav1.ClusterCapacity{
+		Cpu:    capacityMeterMessage(paprikav1.ResourceUnit_RESOURCE_UNIT_MILLICORES, &meter),
+		Memory: capacityMeterMessage(paprikav1.ResourceUnit_RESOURCE_UNIT_BYTES, &meter),
+	}
 }
 
 // satelliteReportedCapacity builds meters from a satellite's own accounting, or

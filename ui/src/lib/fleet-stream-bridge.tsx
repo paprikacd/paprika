@@ -20,7 +20,7 @@ const FLEET_STREAM_CHANNEL_NAME = "paprika-fleet-stream-v1"
 type FleetBroadcastMessage =
   | { type: "hello" }
   | { type: "status"; status: StreamStatus }
-  | { type: "event"; payload: string; seq: string; namespace?: string; name?: string }
+  | { type: "event"; payload: string; seq: string; resourceType?: string; namespace?: string; name?: string }
   | { type: "resync" }
   | { type: "identity-reset" }
 
@@ -38,6 +38,15 @@ export interface ApplicationTarget {
   name: string
 }
 
+export interface StreamInvalidationPlan {
+  applications: ApplicationTarget[]
+  invalidateRollouts: boolean
+  invalidateClusters: boolean
+}
+
+const ROLLOUT_RESOURCE_TYPES = new Set(["rollout", "analysisrun", "release"])
+const CLUSTER_RESOURCE_TYPES = new Set(["cluster"])
+
 /** Deduplicate valid (namespace, name) application targets from a batch of stream events. */
 export function collectApplicationTargets(
   events: Iterable<{ namespace?: string; name?: string }>,
@@ -54,6 +63,33 @@ export function collectApplicationTargets(
     targets.push({ namespace, name })
   }
   return targets
+}
+
+/** Classify a debounced batch of live FleetEvents into targeted TanStack Query invalidations. */
+export function planStreamInvalidations(
+  events: Iterable<{ resourceType?: string; namespace?: string; name?: string }>,
+): StreamInvalidationPlan {
+  const list = Array.from(events)
+  let invalidateRollouts = false
+  let invalidateClusters = false
+  const appEvents: Array<{ namespace?: string; name?: string }> = []
+  for (const ev of list) {
+    const kind = ev.resourceType?.trim().toLowerCase() ?? ""
+    if (ROLLOUT_RESOURCE_TYPES.has(kind)) {
+      invalidateRollouts = true
+    }
+    if (CLUSTER_RESOURCE_TYPES.has(kind)) {
+      invalidateClusters = true
+    }
+    if (kind === "" || kind === "application" || kind === "release" || kind === "rollout") {
+      appEvents.push(ev)
+    }
+  }
+  return {
+    applications: collectApplicationTargets(appEvents),
+    invalidateRollouts,
+    invalidateClusters,
+  }
 }
 
 function postFleetMessage(channel: BroadcastChannel | null, msg: FleetBroadcastMessage) {
@@ -115,7 +151,7 @@ export function FleetStreamBridge({ enabled = true }: { enabled?: boolean }) {
   const cursorRef = useRef<bigint>(BigInt(0))
   const invalidateTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const pendingResyncRef = useRef(false)
-  const pendingAppsRef = useRef<ApplicationTarget[]>([])
+  const pendingEventsRef = useRef<Array<{ resourceType?: string; namespace?: string; name?: string }>>([])
   const routeActive = isFleetStreamRoute(pathname)
 
   useEffect(() => {
@@ -131,25 +167,35 @@ export function FleetStreamBridge({ enabled = true }: { enabled?: boolean }) {
     if (!client || typeof client.streamFleetEvents !== "function") return
     const activeClient = client
 
-    const scheduleInvalidation = (fullResync: boolean, target?: { namespace?: string; name?: string }) => {
+    const scheduleInvalidation = (
+      fullResync: boolean,
+      target?: { resourceType?: string; namespace?: string; name?: string },
+    ) => {
       if (fullResync) pendingResyncRef.current = true
-      if (target?.namespace && target?.name) {
-        pendingAppsRef.current.push({ namespace: target.namespace, name: target.name })
+      if (target) {
+        pendingEventsRef.current.push(target)
       }
       if (invalidateTimerRef.current !== null) return
       invalidateTimerRef.current = setTimeout(() => {
         invalidateTimerRef.current = null
         const resyncAll = pendingResyncRef.current
-        const appTargets = collectApplicationTargets(pendingAppsRef.current)
+        const plan = planStreamInvalidations(pendingEventsRef.current)
         pendingResyncRef.current = false
-        pendingAppsRef.current = []
+        pendingEventsRef.current = []
         if (resyncAll) {
           void queryClient.invalidateQueries()
           return
         }
         void queryClient.invalidateQueries({ queryKey: ["fleet"] })
         void queryClient.invalidateQueries({ queryKey: ["overview"] })
-        for (const app of appTargets) {
+        if (plan.invalidateRollouts) {
+          void queryClient.invalidateQueries({ queryKey: ["rollouts"] })
+        }
+        if (plan.invalidateClusters) {
+          void queryClient.invalidateQueries({ queryKey: ["console", "clusters"] })
+          void queryClient.invalidateQueries({ queryKey: ["console", "cluster"] })
+        }
+        for (const app of plan.applications) {
           void queryClient.invalidateQueries({
             queryKey: ["application-detail", app.namespace, app.name],
             predicate: (query) => APPLICATION_DYNAMIC_SUBKEYS.has(String(query.queryKey[3] ?? "")),
@@ -187,11 +233,16 @@ export function FleetStreamBridge({ enabled = true }: { enabled?: boolean }) {
         onMessage: (ev) => {
           const formatted = formatFleetEventForNotifications(ev)
           pushStreamEvent(formatted, ev.sequence)
-          scheduleInvalidation(false, { namespace: ev.namespace, name: ev.name })
+          scheduleInvalidation(false, {
+            resourceType: ev.resourceType || undefined,
+            namespace: ev.namespace,
+            name: ev.name,
+          })
           postFleetMessage(channel, {
             type: "event",
             payload: formatted,
             seq: ev.sequence.toString(),
+            resourceType: ev.resourceType || undefined,
             namespace: ev.namespace || undefined,
             name: ev.name || undefined,
           })
@@ -254,7 +305,11 @@ export function FleetStreamBridge({ enabled = true }: { enabled?: boolean }) {
               const seq = BigInt(msg.seq)
               if (seq > cursorRef.current) cursorRef.current = seq
               pushStreamEvent(msg.payload, seq)
-              scheduleInvalidation(false, { namespace: msg.namespace, name: msg.name })
+              scheduleInvalidation(false, {
+                resourceType: msg.resourceType,
+                namespace: msg.namespace,
+                name: msg.name,
+              })
               break
             }
             case "resync":

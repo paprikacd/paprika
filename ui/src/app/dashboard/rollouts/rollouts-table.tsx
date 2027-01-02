@@ -5,6 +5,8 @@ import Link from "next/link"
 import { ActionMenu } from "@/components/ui/action-menu"
 import { StatusPill } from "@/components/ui/status-chip"
 import type { Rollout } from "@/gen/paprika/v1/api_pb"
+import { prefetchRolloutDetail } from "@/lib/prefetch"
+import { getBrowserQueryClient } from "@/lib/query-provider"
 import { cn } from "@/lib/utils"
 
 import { SETTLED_PHASES } from "./bluegreen-model"
@@ -90,6 +92,16 @@ function Row({
           <Link
             href={`/dashboard/rollouts/detail/?namespace=${encodeURIComponent(rollout.namespace)}&name=${encodeURIComponent(rollout.name)}`}
             title={rollout.name}
+            onMouseEnter={() =>
+              prefetchRolloutDetail(getBrowserQueryClient(), rollout.namespace, rollout.name, {
+                seedRollout: rollout,
+              })
+            }
+            onFocus={() =>
+              prefetchRolloutDetail(getBrowserQueryClient(), rollout.namespace, rollout.name, {
+                seedRollout: rollout,
+              })
+            }
             className="min-w-0 truncate max-sm:wrap-anywhere max-sm:whitespace-normal font-cond text-[20px] leading-6 font-semibold text-foreground"
           >
             {rollout.name}

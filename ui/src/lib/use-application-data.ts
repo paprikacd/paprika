@@ -9,6 +9,7 @@ import { DataClass, DataState, type DataSourceStatus } from "@/gen/paprika/v1/ap
 import { createTransport } from "@/lib/transport"
 import { queryApplications, type FleetApplicationSummary } from "@/lib/fleet-client"
 import { DEFAULT_FLEET_QUERY } from "@/lib/fleet-query"
+import { QUERY_STALE_TIME } from "@/lib/query-provider"
 
 export const applicationClient = createPromiseClient(PaprikaService, createTransport())
 export const applicationQueryKey = (namespace: string, name: string) => ["application-detail", namespace, name] as const
@@ -44,7 +45,7 @@ export function useApplicationData(namespace: string, name: string, resourcesEna
   const key = applicationQueryKey(namespace, name)
   const defaultRetry = queryClient.getDefaultOptions().queries?.retry ?? 3
   const application = useQuery({
-    queryKey: [...key, "application"], enabled, staleTime: 15_000,
+    queryKey: [...key, "application"], enabled, staleTime: QUERY_STALE_TIME.LIVE_DETAIL_MS,
     retry: (failureCount, error) => {
       // A satellite-only application has no central object to retry loading.
       if (isApplicationNotFound(error)) return false
@@ -54,20 +55,20 @@ export function useApplicationData(namespace: string, name: string, resourcesEna
     queryFn: ({ signal }) => applicationClient.getApplication({ namespace, name }, { signal }),
   })
   const observation = useQuery<{ summary: FleetApplicationSummary | undefined; indexGeneration: bigint }>({
-    queryKey: [...key, "fleet"], enabled, staleTime: 15_000,
+    queryKey: [...key, "fleet"], enabled, staleTime: QUERY_STALE_TIME.LIVE_DETAIL_MS,
     queryFn: ({ signal }) => queryApplicationObservation(namespace, name, signal),
   })
   const centralApplication = enabled && Boolean(application.data?.application)
   const releases = useQuery({
-    queryKey: [...key, "releases"], enabled: centralApplication, staleTime: 30_000,
+    queryKey: [...key, "releases"], enabled: centralApplication, staleTime: QUERY_STALE_TIME.STANDARD_MS,
     queryFn: ({ signal }) => applicationClient.listReleases({ namespace, applicationName: name }, { signal }),
   })
   const tree = useQuery({
-    queryKey: [...key, "tree"], enabled: centralApplication && resourcesEnabled, staleTime: 15_000,
+    queryKey: [...key, "tree"], enabled: centralApplication && resourcesEnabled, staleTime: QUERY_STALE_TIME.LIVE_DETAIL_MS,
     queryFn: ({ signal }) => applicationClient.getResourceTreeDetailed({ applicationNamespace: namespace, applicationName: name }, { signal }),
   })
   const sources = useQuery({
-    queryKey: ["application-sources", namespace], enabled, staleTime: 5 * 60_000,
+    queryKey: ["application-sources", namespace], enabled, staleTime: QUERY_STALE_TIME.STATIC_META_MS,
     queryFn: ({ signal }) => applicationClient.getDataSources({ namespace }, { signal }),
   })
   const ownership = useQuery({
@@ -75,12 +76,12 @@ export function useApplicationData(namespace: string, name: string, resourcesEna
     queryFn: ({ signal }) => applicationClient.getApplicationOwnership({ namespace, name }, { signal }),
   })
   const lifecycle = useQuery({
-    queryKey: [...key, "lifecycle"], enabled: centralApplication && available(sources.data?.sources, DataClass.LIFECYCLE), staleTime: 15_000,
+    queryKey: [...key, "lifecycle"], enabled: centralApplication && available(sources.data?.sources, DataClass.LIFECYCLE), staleTime: QUERY_STALE_TIME.LIVE_DETAIL_MS,
     queryFn: ({ signal }) => applicationClient.getApplicationLifecycle({ namespace, name }, { signal }),
   })
   const revision = application.data?.application?.sourceRevision ?? ""
   const commit = useQuery({
-    queryKey: [...key, "commit", revision], enabled: centralApplication && available(sources.data?.sources, DataClass.COMMIT_METADATA), staleTime: 5 * 60_000,
+    queryKey: [...key, "commit", revision], enabled: centralApplication && available(sources.data?.sources, DataClass.COMMIT_METADATA), staleTime: QUERY_STALE_TIME.STATIC_META_MS,
     queryFn: ({ signal }) => applicationClient.getRevisionInfo({ namespace, application: name, revision }, { signal }),
   })
   // Refresh dynamic observations, preserving longer-lived metadata and capability caches.

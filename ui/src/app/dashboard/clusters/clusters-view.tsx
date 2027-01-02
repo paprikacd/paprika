@@ -1,7 +1,7 @@
 "use client"
 
 import { Code, ConnectError, type PromiseClient } from "@connectrpc/connect"
-import { useQuery } from "@tanstack/react-query"
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { useMemo, useState } from "react"
@@ -22,6 +22,8 @@ import { getFleetClient, type FleetFacetBucket } from "@/lib/fleet-client"
 import { mergeFleetQuery, parseFleetQuery, serializeFleetQuery, type FleetQueryState } from "@/lib/fleet-query"
 import { FLEET_REFRESH_INTERVAL_MS, useFleetRefresh } from "@/lib/fleet-refresh"
 import { useConnection } from "@/lib/connection-context"
+import { prefetchClusterDetail } from "@/lib/prefetch"
+import { getBrowserQueryClient } from "@/lib/query-provider"
 import { cn } from "@/lib/utils"
 import { useFleetData } from "@/lib/use-fleet-data"
 import { clusterDetailHref, clusterKey, clusterName, clustersSay, connectionMark, count, modeWord, readMeter, since, sortClusters } from "./cluster-model"
@@ -100,8 +102,9 @@ export function ClustersView({ client }: ClustersViewProps) {
   const inventory = probe.reading(DataClass.CLUSTER_INVENTORY)
 
   const clusters = useQuery({
-    queryKey: ["console", "clusters"],
-    queryFn: ({ signal }) => listClusters(resolved, signal),
+    queryKey: CONSOLE_CLUSTERS_QUERY_KEY,
+    queryFn: ({ signal }) => fetchConsoleClusters(resolved, signal),
+    placeholderData: keepPreviousData,
   })
   const [picked, setPicked] = useState("")
 
@@ -162,7 +165,28 @@ function RegisteredTable({ rows, shown, onShow }: { rows: Cluster[]; shown: stri
       const { inventory } = cluster
       return <RosterRow key={key} data-state={rows.length > 1 && key === shown ? "selected" : undefined}>
         <RosterName note={`${modeWord(cluster.mode)}, ${count.format(cluster.applicationCount)} applications`}>
-          <Link href={clusterDetailHref(cluster)} className={rosterNameClass}>{clusterName(cluster)}</Link>
+          <Link
+            href={clusterDetailHref(cluster)}
+            className={rosterNameClass}
+            onMouseEnter={() => {
+              const id = cluster.identity
+              if (id?.namespace && id.name) {
+                prefetchClusterDetail(getBrowserQueryClient(), id.namespace, id.name, {
+                  seedCluster: cluster,
+                })
+              }
+            }}
+            onFocus={() => {
+              const id = cluster.identity
+              if (id?.namespace && id.name) {
+                prefetchClusterDetail(getBrowserQueryClient(), id.namespace, id.name, {
+                  seedCluster: cluster,
+                })
+              }
+            }}
+          >
+            {clusterName(cluster)}
+          </Link>
           <span className="block font-mono text-meta text-muted-foreground [overflow-wrap:anywhere]">{key}</span>
         </RosterName>
         <RosterCell className="max-md:text-right"><StatusPill {...connectionMark(cluster)} className="whitespace-normal"/></RosterCell>
@@ -196,7 +220,9 @@ function IndexTable({ referenced, state }: { referenced: FleetFacetBucket[]; sta
   </>
 }
 
-interface ClusterPage {
+export const CONSOLE_CLUSTERS_QUERY_KEY = ["console", "clusters"] as const
+
+export interface ClusterPage {
   clusters: Cluster[]
   includesUnreferenced: boolean
 }
@@ -207,9 +233,9 @@ interface ClusterPage {
  * can see deploys to is a fact about the install, not about their workloads —
  * so a refusal downgrades the request instead of failing the page.
  */
-async function listClusters(
-  client: ClustersClient,
-  signal: AbortSignal
+export async function fetchConsoleClusters(
+  client: Pick<ClustersClient, "listClusters">,
+  signal?: AbortSignal
 ): Promise<ClusterPage> {
   const full = new ListClustersRequest({
     includeCapacity: true,

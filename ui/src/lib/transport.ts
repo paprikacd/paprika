@@ -213,10 +213,15 @@ export function deduplicatedSessionFetch(
   })
 }
 
-export function createTransport(options?: TransportOptions) {
+type ConnectTransport = ReturnType<typeof createConnectTransport>
+
+let sharedJsonTransport: ConnectTransport | undefined
+let sharedBinaryTransport: ConnectTransport | undefined
+
+function buildConnectTransport(useBinaryFormat: boolean): ConnectTransport {
   return createConnectTransport({
     baseUrl: "",
-    useBinaryFormat: options?.useBinaryFormat ?? false,
+    useBinaryFormat,
     interceptors: [(next) => async (request) => {
       await ensureValidSession()
       const principal = sessionIdentity()
@@ -229,4 +234,13 @@ export function createTransport(options?: TransportOptions) {
     }],
     fetch: (input, init) => deduplicatedSessionFetch(input, init),
   })
+}
+
+export function createTransport(options?: TransportOptions): ConnectTransport {
+  if (options?.useBinaryFormat) {
+    sharedBinaryTransport ??= buildConnectTransport(true)
+    return sharedBinaryTransport
+  }
+  sharedJsonTransport ??= buildConnectTransport(false)
+  return sharedJsonTransport
 }

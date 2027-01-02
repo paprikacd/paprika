@@ -188,3 +188,44 @@ func TestGetResourceTreeDetailedSingleflightCoalescesAndIsolatesAuth(t *testing.
 	results[0].Nodes[0].Name = "mutated"
 	require.Equal(t, "checkout", results[1].Nodes[0].Name)
 }
+
+func TestGetResourceTreeSingleflightCoalescesAndIsolatesAuth(t *testing.T) {
+	scheme := runtime.NewScheme()
+	require.NoError(t, pipelinesv1alpha1.AddToScheme(scheme))
+
+	app := &pipelinesv1alpha1.Application{
+		ObjectMeta: metav1.ObjectMeta{
+			Namespace:       "prod",
+			Name:            "checkout",
+			UID:             "uid-checkout-tree-1",
+			ResourceVersion: "7",
+		},
+		Status: pipelinesv1alpha1.ApplicationStatus{
+			Resources: []pipelinesv1alpha1.ResourceSync{
+				{Kind: "Deployment", Name: "checkout", Namespace: "prod", Status: "Synced"},
+			},
+		},
+	}
+
+	ctrlClient := fake.NewClientBuilder().WithScheme(scheme).WithObjects(app).Build()
+	srv := NewPaprikaServer(ctrlClient, nil,
+		WithAuthorizer(subjectAllowAuthorizer{allowedSubject: "alice"}),
+	)
+
+	aliceCtx := auth.WithPrincipal(context.Background(), &auth.Principal{Subject: "alice"})
+	bobCtx := auth.WithPrincipal(context.Background(), &auth.Principal{Subject: "bob"})
+
+	resp1, err := srv.GetResourceTree(aliceCtx, connect.NewRequest(&paprikav1.GetResourceTreeRequest{
+		Namespace: "prod",
+		Name:      "checkout",
+	}))
+	require.NoError(t, err)
+	require.Len(t, resp1.Msg.Nodes, 1)
+
+	_, bobErr := srv.GetResourceTree(bobCtx, connect.NewRequest(&paprikav1.GetResourceTreeRequest{
+		Namespace: "prod",
+		Name:      "checkout",
+	}))
+	require.Error(t, bobErr)
+	require.Equal(t, connect.CodePermissionDenied, connect.CodeOf(bobErr))
+}

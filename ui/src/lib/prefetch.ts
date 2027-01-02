@@ -1,6 +1,7 @@
 "use client"
 
 import type { QueryClient } from "@tanstack/react-query"
+import { Code, ConnectError } from "@connectrpc/connect"
 
 import {
   ATTENTION_LIMIT,
@@ -8,8 +9,19 @@ import {
   OVERVIEW_SAMPLE_SIZE,
   type OverviewClient,
 } from "@/components/overview/use-overview-data"
+import {
+  GetClusterRequest,
+  GetClusterResponse,
+  GetRolloutRequest,
+  GetRolloutResponse,
+  ListClustersRequest,
+  ListRolloutsRequest,
+  type Cluster,
+  type Rollout,
+} from "@/gen/paprika/v1/api_pb"
 import { DATA_SOURCES_QUERY_KEY, indexDataSources } from "@/lib/data-state"
 import {
+  getFleetClient,
   queryApplications,
   toQueryApplicationsRequest,
   type FleetApplicationSummary,
@@ -29,7 +41,6 @@ import {
 } from "@/lib/use-application-data"
 
 const FLEET_TABLE_PAGE_SIZE = 100
-const CLUSTER_PREFETCH_LIMIT = 24
 
 function shouldSkipPrefetch(): boolean {
   if (typeof window === "undefined") return true
@@ -62,6 +73,14 @@ export interface PrefetchDependencies {
   seedSummary?: FleetApplicationSummary
   /** Snapshot generation associated with `seedSummary` (default 0). */
   indexGeneration?: bigint
+  /** Optional cluster fetcher overrides for unit tests. */
+  fetchConsoleClusters?: (signal?: AbortSignal) => Promise<{ clusters: Cluster[]; includesUnreferenced: boolean }>
+  fetchCluster?: (namespace: string, name: string, signal?: AbortSignal) => Promise<GetClusterResponse>
+  seedCluster?: Cluster
+  /** Optional rollout fetcher overrides for unit tests. */
+  fetchRollouts?: (signal?: AbortSignal) => Promise<unknown>
+  fetchRollout?: (namespace: string, name: string, signal?: AbortSignal) => Promise<GetRolloutResponse>
+  seedRollout?: Rollout
 }
 
 interface ApplicationObservationCacheEntry {
@@ -179,12 +198,106 @@ export function prefetchRouteData(
   }
 
   if (route === "/dashboard/clusters") {
+    const fetchClusters =
+      deps.fetchConsoleClusters ??
+      (async (signal?: AbortSignal) => {
+        const client = getFleetClient()
+        try {
+          const response = await client.listClusters(
+            new ListClustersRequest({ includeCapacity: true, includeUnreferenced: true }),
+            { signal },
+          )
+          return { clusters: response.clusters, includesUnreferenced: true }
+        } catch (error) {
+          if (error instanceof ConnectError && error.code === Code.PermissionDenied) {
+            const response = await client.listClusters(
+              new ListClustersRequest({ includeCapacity: true }),
+              { signal },
+            )
+            return { clusters: response.clusters, includesUnreferenced: false }
+          }
+          throw error
+        }
+      })
+
     void queryClient.prefetchQuery({
-      queryKey: ["overview", "clusters"],
+      queryKey: ["console", "clusters"],
       staleTime: QUERY_STALE_TIME.STANDARD_MS,
-      queryFn: ({ signal }) => overview.listClusters(CLUSTER_PREFETCH_LIMIT, signal),
+      queryFn: ({ signal }) => fetchClusters(signal),
+    })
+    return
+  }
+
+  if (route === "/dashboard/rollouts") {
+    const fetchRollouts =
+      deps.fetchRollouts ??
+      ((signal?: AbortSignal) =>
+        getFleetClient().listRollouts(new ListRolloutsRequest({}), { signal }))
+
+    void queryClient.prefetchQuery({
+      queryKey: ["rollouts", "list", ""],
+      staleTime: QUERY_STALE_TIME.STANDARD_MS,
+      queryFn: ({ signal }) => fetchRollouts(signal),
     })
   }
+}
+
+/**
+ * Seeds and warms `["console", "cluster", namespace, name]` on cluster link
+ * hover/focus so opening a cluster detail view renders immediately from the
+ * list payload while refreshing live capacity/detail in the background.
+ */
+export function prefetchClusterDetail(
+  queryClient: QueryClient,
+  namespace: string,
+  name: string,
+  deps: Pick<PrefetchDependencies, "fetchCluster" | "seedCluster"> = {},
+): void {
+  if (!namespace || !name || shouldSkipPrefetch()) return
+  const key = ["console", "cluster", namespace, name] as const
+  if (deps.seedCluster) {
+    queryClient.setQueryData<GetClusterResponse>(key, (existing) =>
+      existing?.cluster ? existing : new GetClusterResponse({ cluster: deps.seedCluster }),
+    )
+  }
+  const fetchCluster =
+    deps.fetchCluster ??
+    ((ns: string, clusterName: string, signal?: AbortSignal) =>
+      getFleetClient().getCluster(new GetClusterRequest({ namespace: ns, name: clusterName }), { signal }))
+  void queryClient.prefetchQuery({
+    queryKey: key,
+    staleTime: QUERY_STALE_TIME.LIVE_DETAIL_MS,
+    queryFn: ({ signal }) => fetchCluster(namespace, name, signal),
+  })
+}
+
+/**
+ * Seeds and warms `["rollouts", "detail", namespace, name]` on rollout link
+ * hover/focus so opening a rollout detail view renders immediately from the
+ * list payload while fetching fresh step/analysis state.
+ */
+export function prefetchRolloutDetail(
+  queryClient: QueryClient,
+  namespace: string,
+  name: string,
+  deps: Pick<PrefetchDependencies, "fetchRollout" | "seedRollout"> = {},
+): void {
+  if (!namespace || !name || shouldSkipPrefetch()) return
+  const key = ["rollouts", "detail", namespace, name] as const
+  if (deps.seedRollout) {
+    queryClient.setQueryData<GetRolloutResponse>(key, (existing) =>
+      existing?.rollout ? existing : new GetRolloutResponse({ rollout: deps.seedRollout }),
+    )
+  }
+  const fetchRollout =
+    deps.fetchRollout ??
+    ((ns: string, rolloutName: string, signal?: AbortSignal) =>
+      getFleetClient().getRollout(new GetRolloutRequest({ namespace: ns, name: rolloutName }), { signal }))
+  void queryClient.prefetchQuery({
+    queryKey: key,
+    staleTime: QUERY_STALE_TIME.LIVE_DETAIL_MS,
+    queryFn: ({ signal }) => fetchRollout(namespace, name, signal),
+  })
 }
 
 /**

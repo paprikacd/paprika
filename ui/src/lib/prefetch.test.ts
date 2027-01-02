@@ -2,10 +2,16 @@ import { QueryClient } from "@tanstack/react-query"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import {
+  ApplicationSummary,
+  Cluster,
+  GetClusterResponse,
   GetDataSourcesResponse,
+  GetRolloutResponse,
   GetSystemStatusResponse,
   ListClustersResponse,
+  ListRolloutsResponse,
   QueryApplicationsResponse,
+  Rollout,
 } from "@/gen/paprika/v1/api_pb"
 import type { OverviewClient } from "@/components/overview/use-overview-data"
 import { DATA_SOURCES_QUERY_KEY } from "@/lib/data-state"
@@ -14,10 +20,11 @@ import {
   toQueryApplicationsRequest,
   type FleetApplicationsPage,
 } from "@/lib/fleet-client"
-import { ApplicationSummary } from "@/gen/paprika/v1/api_pb"
 import { DEFAULT_FLEET_QUERY, mergeFleetQuery, serializeFleetQuery } from "@/lib/fleet-query"
 import {
   prefetchApplicationDetail,
+  prefetchClusterDetail,
+  prefetchRolloutDetail,
   prefetchRouteData,
   seedApplicationObservation,
 } from "./prefetch"
@@ -160,5 +167,33 @@ describe("route and application prefetch helpers", () => {
     await vi.waitFor(() => {
       expect(queryClient.getQueryData([...key, "application"])).toEqual({ application: { name: "checkout" } })
     })
+  })
+
+  it("warms clusters and rollouts route queries and seeds detail views on hover", async () => {
+    const queryClient = new QueryClient()
+    const cluster = new Cluster({ identity: { namespace: "paprika-system", name: "prod-eu" } })
+    const rollout = new Rollout({ namespace: "prod", name: "checkout-rollout" })
+
+    const fetchConsoleClusters = vi.fn(async () => ({ clusters: [cluster], includesUnreferenced: true }))
+    const fetchRollouts = vi.fn(async () => new ListRolloutsResponse({ rollouts: [rollout] }))
+
+    prefetchRouteData(queryClient, "/dashboard/clusters/", { fetchConsoleClusters })
+    prefetchRouteData(queryClient, "/dashboard/rollouts/", { fetchRollouts })
+
+    await vi.waitFor(() => {
+      expect(queryClient.getQueryData(["console", "clusters"])).toMatchObject({
+        clusters: [cluster],
+        includesUnreferenced: true,
+      })
+      expect(queryClient.getQueryData(["rollouts", "list", ""])).toBeDefined()
+    })
+
+    const fetchCluster = vi.fn(async () => new GetClusterResponse({ cluster }))
+    const fetchRollout = vi.fn(async () => new GetRolloutResponse({ rollout }))
+    prefetchClusterDetail(queryClient, "paprika-system", "prod-eu", { seedCluster: cluster, fetchCluster })
+    prefetchRolloutDetail(queryClient, "prod", "checkout-rollout", { seedRollout: rollout, fetchRollout })
+
+    expect(queryClient.getQueryData<GetClusterResponse>(["console", "cluster", "paprika-system", "prod-eu"])?.cluster).toBe(cluster)
+    expect(queryClient.getQueryData<GetRolloutResponse>(["rollouts", "detail", "prod", "checkout-rollout"])?.rollout).toBe(rollout)
   })
 })
