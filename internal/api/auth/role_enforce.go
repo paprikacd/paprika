@@ -2,10 +2,13 @@ package auth
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"path"
 	"slices"
+
+	corev1alpha1 "github.com/benebsworth/paprika/api/core/v1alpha1"
 )
 
 // ModeEnforce lets roles decide every call. Rules without a role only limit
@@ -123,14 +126,22 @@ type ApplicationScoper interface {
 	ApplicationScope(ctx context.Context, p *Principal, permission Permission, project ProjectRef) (ApplicationScope, error)
 }
 
+// BatchApplicationScoper evaluates multiple permissions for one project using a
+// single AppProject lookup.
+type BatchApplicationScoper interface {
+	ApplicationScoper
+	ApplicationScopes(ctx context.Context, p *Principal, project ProjectRef, permissions []Permission) ([]ApplicationScope, error)
+}
+
 // enforcingAuthorizer decides from roles.
 type enforcingAuthorizer struct {
 	model *roleModel
 }
 
 var (
-	_ Authorizer        = (*enforcingAuthorizer)(nil)
-	_ ApplicationScoper = (*enforcingAuthorizer)(nil)
+	_ Authorizer             = (*enforcingAuthorizer)(nil)
+	_ ApplicationScoper      = (*enforcingAuthorizer)(nil)
+	_ BatchApplicationScoper = (*enforcingAuthorizer)(nil)
 )
 
 // Authorize returns nil, or a *Refusal that names the role the caller would
@@ -193,20 +204,114 @@ func (e *enforcingAuthorizer) ApplicationScope(ctx context.Context, p *Principal
 	return e.model.scope(ctx, p, &n)
 }
 
+// ApplicationScopes evaluates multiple permissions for one project using at
+// most one AppProject lookup.
+func (e *enforcingAuthorizer) ApplicationScopes(
+	ctx context.Context,
+	p *Principal,
+	project ProjectRef,
+	permissions []Permission,
+) ([]ApplicationScope, error) {
+	scopes := make([]ApplicationScope, len(permissions))
+	if p == nil || len(permissions) == 0 {
+		return scopes, nil
+	}
+	var (
+		candidatesLoaded bool
+		candidates       []*corev1alpha1.AppProject
+	)
+	for i, permission := range permissions {
+		n := need{
+			Permission: permission,
+			Action:     ActionWrite,
+			Resource:   ResourceApplications,
+			Namespace:  project.Namespace,
+			Project:    project.Name,
+		}
+		if permission.ReadOnly() {
+			n.Action = ActionRead
+		}
+		scope, loaded, loadedCandidates, err := e.model.scopeWithCandidates(ctx, p, &n, candidatesLoaded, candidates)
+		if err != nil {
+			return nil, err
+		}
+		candidatesLoaded = loaded
+		candidates = loadedCandidates
+		scopes[i] = scope
+	}
+	return scopes, nil
+}
+
 // scope is allows for every application of the project n names.
 func (m *roleModel) scope(ctx context.Context, p *Principal, n *need) (ApplicationScope, error) {
 	projects, installWide, err := m.grants(ctx, p, n)
 	if err != nil || installWide {
 		return ApplicationScope{All: installWide}, err
 	}
-	var scope ApplicationScope
-	for _, entry := range slices.Concat(projects...) {
-		if entry.Role == "" || len(entry.Applications) == 0 {
-			return ApplicationScope{All: true}, nil
-		}
-		scope.Patterns = append(scope.Patterns, entry.Applications...)
+	return applicationScopeFromGrants(projects), nil
+}
+
+func (m *roleModel) scopeWithCandidates(
+	ctx context.Context,
+	p *Principal,
+	n *need,
+	candidatesLoaded bool,
+	candidates []*corev1alpha1.AppProject,
+) (ApplicationScope, bool, []*corev1alpha1.AppProject, error) {
+	if !m.agentMay(p, n.Permission) {
+		return ApplicationScope{}, candidatesLoaded, candidates, nil
 	}
-	return scope, nil
+	if m.installGrants(p, n) {
+		return ApplicationScope{All: true}, candidatesLoaded, candidates, nil
+	}
+	if m.limit != nil {
+		err := m.limit.Authorize(ctx, p, n.Action, n.Resource, n.Namespace, n.Project)
+		if errors.Is(err, ErrUnauthorized) {
+			return ApplicationScope{}, candidatesLoaded, candidates, nil
+		}
+		if err != nil {
+			return ApplicationScope{}, candidatesLoaded, candidates, err
+		}
+	}
+	if !candidatesLoaded {
+		loaded, err := m.candidateProjects(ctx, n)
+		if err != nil {
+			return ApplicationScope{}, false, nil, err
+		}
+		candidates = loaded
+		candidatesLoaded = true
+	}
+	return applicationScopeFromProjects(candidates, p, n), candidatesLoaded, candidates, nil
+}
+
+func applicationScopeFromGrants(projects [][]*corev1alpha1.AppProjectRole) ApplicationScope {
+	var scope ApplicationScope
+	for _, entries := range projects {
+		for _, entry := range entries {
+			if entry.Role == "" || len(entry.Applications) == 0 {
+				return ApplicationScope{All: true}
+			}
+			scope.Patterns = append(scope.Patterns, entry.Applications...)
+		}
+	}
+	return scope
+}
+
+func applicationScopeFromProjects(candidates []*corev1alpha1.AppProject, p *Principal, n *need) ApplicationScope {
+	var scope ApplicationScope
+	for _, project := range candidates {
+		for j := range project.Spec.Roles {
+			entry := &project.Spec.Roles[j]
+			if !projectRoleGrants(entry, p, n) {
+				continue
+			}
+			if entry.Role == "" || len(entry.Applications) == 0 {
+				return ApplicationScope{All: true}
+			}
+			scope.Patterns = append(scope.Patterns, entry.Applications...)
+		}
+	}
+	return scope
 }
 
 // projectNames returns the names of the projects p has n's permission in, for

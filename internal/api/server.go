@@ -207,6 +207,9 @@ type PaprikaServer struct {
 	treeFlight       singleflight.Group
 	treeDetailFlight singleflight.Group
 	capacityFlight   singleflight.Group
+
+	workflowConfigCache     *workflowConfigMapCache
+	workflowConfigCacheOnce sync.Once
 }
 
 // NewPaprikaServer creates a new PaprikaServer with the given Kubernetes client.

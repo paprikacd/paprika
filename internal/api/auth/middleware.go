@@ -98,6 +98,11 @@ type authInterceptor struct {
 	refused func(ctx context.Context, req connect.AnyRequest, err error)
 }
 
+var (
+	authzAllowOpt         = metric.WithAttributes(attribute.String("decision", "allow"))
+	authFailureUnknownOpt = metric.WithAttributes(attribute.String("method", "unknown"))
+)
+
 // WrapUnary authenticates, then authorizes, a unary request.
 func (a *authInterceptor) WrapUnary(next connect.UnaryFunc) connect.UnaryFunc {
 	return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
@@ -142,7 +147,7 @@ func (a *authInterceptor) WrapUnary(next connect.UnaryFunc) connect.UnaryFunc {
 			}
 			return nil, explainRefusal(ctx, a.authz, connect.NewError(connect.CodePermissionDenied, err))
 		}
-		metrics.AuthzDecisions.Add(ctx, 1, metric.WithAttributes(attribute.String("decision", "allow")))
+		metrics.AuthzDecisions.Add(ctx, 1, authzAllowOpt)
 
 		return a.explained(ctx, req, next)
 	}
@@ -221,7 +226,7 @@ var handlerAuthorizedStreams = map[string]bool{
 func (a *authInterceptor) authenticate(ctx context.Context) (*Principal, error) {
 	principal, err := a.authn.Authenticate(ctx)
 	if err != nil {
-		metrics.AuthFailures.Add(ctx, 1, metric.WithAttributes(attribute.String("method", "unknown")))
+		metrics.AuthFailures.Add(ctx, 1, authFailureUnknownOpt)
 		return nil, err //nolint:wrapcheck // the error already wraps ErrUnauthenticated, and unary replies keep its text
 	}
 	metrics.AuthAttempts.Add(ctx, 1, metric.WithAttributes(attribute.String("subject", principal.Subject)))

@@ -88,8 +88,10 @@ func listAuthorizedWorkflowConfigMaps[T any](
 	}
 	var recs []T
 	authCache := s.newListReadAuthCache(auth.ResourcePipelines)
+	cmCache := s.ensureWorkflowConfigCache()
 	for i := range list.Items {
-		rec, ok := spec.Decode(&list.Items[i])
+		cm := &list.Items[i]
+		rec, ok := decodeCachedWorkflowConfigMap(cmCache, spec.KindValue, cm, spec.Decode)
 		if !ok {
 			continue
 		}
@@ -111,4 +113,27 @@ func listAuthorizedWorkflowConfigMaps[T any](
 		return tsI.After(tsJ)
 	})
 	return recs, nil
+}
+
+func decodeCachedWorkflowConfigMap[T any](
+	cache *workflowConfigMapCache,
+	kind string,
+	cm *corev1.ConfigMap,
+	decode func(*corev1.ConfigMap) (T, bool),
+) (T, bool) {
+	var zero T
+	if key, cacheable := workflowConfigCacheKeyFor(kind, cm); cacheable {
+		if cached, hit := cache.get(&key); hit {
+			if typed, ok := cached.(T); ok {
+				return typed, true
+			}
+		}
+		rec, ok := decode(cm)
+		if !ok {
+			return zero, false
+		}
+		cache.put(&key, rec)
+		return rec, true
+	}
+	return decode(cm)
 }

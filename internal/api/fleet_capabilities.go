@@ -330,6 +330,16 @@ func (st *roleProjectCapabilityState) record(capabilities []fleet.Capability, co
 	}
 }
 
+var roleScopeQueryPermissions = []auth.Permission{
+	auth.PermissionApplicationsView,
+	auth.PermissionApplicationsSync,
+	auth.PermissionReleasesRollback,
+	auth.PermissionGatesApprove,
+	auth.PermissionRolloutsControl,
+	auth.PermissionApplicationsPatch,
+	auth.PermissionApplicationsEdit,
+}
+
 func populateRoleProjectScope(
 	ctx context.Context,
 	scoper auth.ApplicationScoper,
@@ -338,6 +348,9 @@ func populateRoleProjectScope(
 	scope *fleet.QueryScope,
 ) error {
 	ref := auth.ProjectRef{Namespace: project.Namespace, Name: project.Name}
+	if batch, ok := scoper.(auth.BatchApplicationScoper); ok {
+		return populateRoleProjectScopeBatch(ctx, batch, principal, project, ref, scope)
+	}
 	visible, err := scoper.ApplicationScope(ctx, principal, auth.PermissionApplicationsView, ref)
 	if err != nil {
 		return fmt.Errorf("work out visible applications: %w", err)
@@ -360,15 +373,55 @@ func populateRoleProjectScope(
 		}
 		state.record(group.capabilities, covered)
 	}
+	applyRoleProjectCapabilityState(project, visible, &state, scope)
+	return nil
+}
+
+func populateRoleProjectScopeBatch(
+	ctx context.Context,
+	scoper auth.BatchApplicationScoper,
+	principal *auth.Principal,
+	project fleet.ProjectKey,
+	ref auth.ProjectRef,
+	scope *fleet.QueryScope,
+) error {
+	scopes, err := scoper.ApplicationScopes(ctx, principal, ref, roleScopeQueryPermissions)
+	if err != nil {
+		return fmt.Errorf("work out project role scopes: %w", err)
+	}
+	visible := scopes[0]
+	if visible.Empty() {
+		return nil
+	}
+	scope.Projects[project] = struct{}{}
+	state := roleProjectCapabilityState{
+		whole:   fleet.CapabilitySet{},
+		partial: !visible.All,
+	}
+	if state.partial {
+		state.limitCaps = make(map[fleet.Capability]func(string) bool, 7)
+	}
+	for i, group := range capabilityPermissionGroups {
+		state.record(group.capabilities, scopes[i+1])
+	}
+	applyRoleProjectCapabilityState(project, visible, &state, scope)
+	return nil
+}
+
+func applyRoleProjectCapabilityState(
+	project fleet.ProjectKey,
+	visible auth.ApplicationScope,
+	state *roleProjectCapabilityState,
+	scope *fleet.QueryScope,
+) {
 	if state.partial {
 		if scope.Limits == nil {
 			scope.Limits = make(map[fleet.ProjectKey]fleet.ApplicationLimit)
 		}
 		scope.Limits[project] = fleet.ApplicationLimit{Visible: visible.Covers, Capabilities: state.limitCaps}
-		return nil
+		return
 	}
 	scope.CapabilitiesByProject[project] = state.whole
-	return nil
 }
 
 func allApplicationsAllowed(string) bool { return true }

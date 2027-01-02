@@ -610,14 +610,109 @@ func fleetFacetToProto(bucket *fleet.FacetBucket) *paprikav1.FleetFacetBucket {
 	return converted
 }
 
+type fleetMapProtoSlab struct {
+	nodes       []paprikav1.FleetMapNode
+	nodeIdx     int
+	keys        []paprikav1.FleetObjectKey
+	keyIdx      int
+	health      []paprikav1.FleetHealthBucket
+	healthIdx   int
+	healthPtrs  []*paprikav1.FleetHealthBucket
+	healthPtrIx int
+}
+
+func countFleetMapProtoSlab(nodes []fleet.FleetMapNode) (nodeCount, keyCount, healthCount int) {
+	for i := range nodes {
+		n := &nodes[i]
+		nodeCount++
+		if n.Application != (types.NamespacedName{}) {
+			keyCount++
+		}
+		if n.GroupObject != (types.NamespacedName{}) {
+			keyCount++
+		}
+		healthCount += len(n.Health)
+		cn, ck, ch := countFleetMapProtoSlab(n.Children)
+		nodeCount += cn
+		keyCount += ck
+		healthCount += ch
+	}
+	return nodeCount, keyCount, healthCount
+}
+
+func (sl *fleetMapProtoSlab) key(id types.NamespacedName) *paprikav1.FleetObjectKey {
+	if id == (types.NamespacedName{}) {
+		return nil
+	}
+	k := &sl.keys[sl.keyIdx]
+	sl.keyIdx++
+	k.Namespace = id.Namespace
+	k.Name = id.Name
+	return k
+}
+
+func (sl *fleetMapProtoSlab) healthBuckets(buckets []fleet.HealthBucket) []*paprikav1.FleetHealthBucket {
+	if len(buckets) == 0 {
+		return nil
+	}
+	start := sl.healthPtrIx
+	for _, b := range buckets {
+		hb := &sl.health[sl.healthIdx]
+		sl.healthIdx++
+		hb.Health = fleetHealthToProto(b.Health)
+		hb.Count = b.Count
+		sl.healthPtrs[sl.healthPtrIx] = hb
+		sl.healthPtrIx++
+	}
+	return sl.healthPtrs[start:sl.healthPtrIx]
+}
+
+func (sl *fleetMapProtoSlab) node(node *fleet.FleetMapNode) *paprikav1.FleetMapNode {
+	converted := &sl.nodes[sl.nodeIdx]
+	sl.nodeIdx++
+	converted.StableId = node.StableID
+	converted.Kind = fleetMapNodeKindToProto(node.Kind)
+	converted.Label = node.Label
+	converted.Application = sl.key(node.Application)
+	converted.ApplicationCount = node.ApplicationCount
+	converted.TargetCount = node.TargetCount
+	converted.Health = sl.healthBuckets(node.Health)
+	converted.ResourceWeight = node.ResourceWeight
+	converted.RequestRateWeight = node.RequestRateWeight
+	converted.EffectiveWeight = node.EffectiveWeight
+	converted.UsedResourceFallback = node.UsedResourceFallback
+	if node.GroupObject != (types.NamespacedName{}) {
+		converted.GroupKey = &paprikav1.FleetMapNode_GroupObject{
+			GroupObject: sl.key(node.GroupObject),
+		}
+	} else if node.GroupValue != "" {
+		converted.GroupKey = &paprikav1.FleetMapNode_GroupValue{GroupValue: node.GroupValue}
+	}
+	if len(node.Children) > 0 {
+		converted.Children = make([]*paprikav1.FleetMapNode, len(node.Children))
+		for i := range node.Children {
+			converted.Children[i] = sl.node(&node.Children[i])
+		}
+	}
+	return converted
+}
+
 func fleetMapToProto(result *fleet.FleetMap) *paprikav1.QueryFleetMapResponse {
+	nodeCount, keyCount, healthCount := countFleetMapProtoSlab(result.Roots)
+	slab := fleetMapProtoSlab{
+		nodes:      make([]paprikav1.FleetMapNode, nodeCount),
+		keys:       make([]paprikav1.FleetObjectKey, keyCount),
+		health:     make([]paprikav1.FleetHealthBucket, healthCount),
+		healthPtrs: make([]*paprikav1.FleetHealthBucket, healthCount),
+	}
 	response := &paprikav1.QueryFleetMapResponse{
-		Roots:  make([]*paprikav1.FleetMapNode, 0, len(result.Roots)),
-		Facets: make([]*paprikav1.FleetFacetBucket, 0, len(result.Facets)),
-		Total:  result.Total, IndexGeneration: result.Generation,
+		Roots:           make([]*paprikav1.FleetMapNode, len(result.Roots)),
+		Facets:          make([]*paprikav1.FleetFacetBucket, 0, len(result.Facets)),
+		Total:           result.Total,
+		IndexGeneration: result.Generation,
 	}
 	for i := range result.Roots {
-		response.Roots = append(response.Roots, fleetMapNodeToProto(&result.Roots[i]))
+		response.Roots[i] = slab.node(&result.Roots[i])
 	}
 	for i := range result.Facets {
 		response.Facets = append(response.Facets, fleetFacetToProto(&result.Facets[i]))
@@ -625,36 +720,23 @@ func fleetMapToProto(result *fleet.FleetMap) *paprikav1.QueryFleetMapResponse {
 	return response
 }
 
-func fleetMapNodeToProto(node *fleet.FleetMapNode) *paprikav1.FleetMapNode {
-	converted := &paprikav1.FleetMapNode{
-		StableId: node.StableID, Kind: fleetMapNodeKindToProto(node.Kind), Label: node.Label,
-		Application:      fleetObjectKeyToProto(node.Application),
-		ApplicationCount: node.ApplicationCount, TargetCount: node.TargetCount,
-		Health: fleetHealthBucketsToProto(node.Health), ResourceWeight: node.ResourceWeight,
-		RequestRateWeight: node.RequestRateWeight, EffectiveWeight: node.EffectiveWeight,
-		UsedResourceFallback: node.UsedResourceFallback,
-		Children:             make([]*paprikav1.FleetMapNode, 0, len(node.Children)),
-	}
-	if node.GroupObject != (types.NamespacedName{}) {
-		converted.GroupKey = &paprikav1.FleetMapNode_GroupObject{
-			GroupObject: fleetObjectKeyToProto(node.GroupObject),
-		}
-	} else if node.GroupValue != "" {
-		converted.GroupKey = &paprikav1.FleetMapNode_GroupValue{GroupValue: node.GroupValue}
-	}
-	for i := range node.Children {
-		converted.Children = append(converted.Children, fleetMapNodeToProto(&node.Children[i]))
-	}
-	return converted
-}
-
 func fleetMatrixToProto(result *fleet.FleetMatrix) *paprikav1.QueryFleetMatrixResponse {
+	totalHealth := 0
+	for i := range result.Cells {
+		totalHealth += len(result.Cells[i].Health)
+	}
+	cellSlab := make([]paprikav1.FleetMatrixCell, len(result.Cells))
+	slab := fleetMapProtoSlab{
+		health:     make([]paprikav1.FleetHealthBucket, totalHealth),
+		healthPtrs: make([]*paprikav1.FleetHealthBucket, totalHealth),
+	}
 	response := &paprikav1.QueryFleetMatrixResponse{
-		Rows:    make([]*paprikav1.FleetMatrixHeader, 0, len(result.Rows)),
-		Columns: make([]*paprikav1.FleetMatrixHeader, 0, len(result.Columns)),
-		Cells:   make([]*paprikav1.FleetMatrixCell, 0, len(result.Cells)),
-		Facets:  make([]*paprikav1.FleetFacetBucket, 0, len(result.Facets)),
-		Total:   result.Total, IndexGeneration: result.Generation,
+		Rows:            make([]*paprikav1.FleetMatrixHeader, 0, len(result.Rows)),
+		Columns:         make([]*paprikav1.FleetMatrixHeader, 0, len(result.Columns)),
+		Cells:           make([]*paprikav1.FleetMatrixCell, len(result.Cells)),
+		Facets:          make([]*paprikav1.FleetFacetBucket, 0, len(result.Facets)),
+		Total:           result.Total,
+		IndexGeneration: result.Generation,
 	}
 	for i := range result.Rows {
 		response.Rows = append(response.Rows, fleetMatrixHeaderToProto(&result.Rows[i]))
@@ -663,7 +745,17 @@ func fleetMatrixToProto(result *fleet.FleetMatrix) *paprikav1.QueryFleetMatrixRe
 		response.Columns = append(response.Columns, fleetMatrixHeaderToProto(&result.Columns[i]))
 	}
 	for i := range result.Cells {
-		response.Cells = append(response.Cells, fleetMatrixCellToProto(&result.Cells[i]))
+		c := &result.Cells[i]
+		dst := &cellSlab[i]
+		dst.RowId = c.RowID
+		dst.ColumnId = c.ColumnID
+		dst.ApplicationCount = c.ApplicationCount
+		dst.TargetCount = c.TargetCount
+		dst.Health = slab.healthBuckets(c.Health)
+		dst.ResourceWeight = c.ResourceWeight
+		dst.RequestRateWeight = c.RequestRateWeight
+		dst.UsedResourceFallback = c.UsedResourceFallback
+		response.Cells[i] = dst
 	}
 	for i := range result.Facets {
 		response.Facets = append(response.Facets, fleetFacetToProto(&result.Facets[i]))
@@ -679,26 +771,6 @@ func fleetMatrixHeaderToProto(header *fleet.FleetMatrixHeader) *paprikav1.FleetM
 		converted.Key = &paprikav1.FleetMatrixHeader_Value{Value: header.Value}
 	}
 	return converted
-}
-
-func fleetMatrixCellToProto(cell *fleet.FleetMatrixCell) *paprikav1.FleetMatrixCell {
-	return &paprikav1.FleetMatrixCell{
-		RowId: cell.RowID, ColumnId: cell.ColumnID,
-		ApplicationCount: cell.ApplicationCount, TargetCount: cell.TargetCount,
-		Health: fleetHealthBucketsToProto(cell.Health), ResourceWeight: cell.ResourceWeight,
-		RequestRateWeight:    cell.RequestRateWeight,
-		UsedResourceFallback: cell.UsedResourceFallback,
-	}
-}
-
-func fleetHealthBucketsToProto(values []fleet.HealthBucket) []*paprikav1.FleetHealthBucket {
-	result := make([]*paprikav1.FleetHealthBucket, 0, len(values))
-	for i := range values {
-		result = append(result, &paprikav1.FleetHealthBucket{
-			Health: fleetHealthToProto(values[i].Health), Count: values[i].Count,
-		})
-	}
-	return result
 }
 
 func fleetObjectKeyToProto(key types.NamespacedName) *paprikav1.FleetObjectKey {

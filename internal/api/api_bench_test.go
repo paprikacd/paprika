@@ -184,8 +184,10 @@ func newAPIBenchFixture(b *testing.B, projectCount, appsPerProject, clusterCount
 		}
 		objs = append(objs, &corev1.ConfigMap{
 			ObjectMeta: metav1.ObjectMeta{
-				Namespace: pk.Namespace,
-				Name:      fmt.Sprintf("inc-cm-%04d", inc),
+				Namespace:       pk.Namespace,
+				Name:            fmt.Sprintf("inc-cm-%04d", inc),
+				UID:             types.UID(fmt.Sprintf("uid-inc-%04d", inc)),
+				ResourceVersion: "1",
 				Labels: map[string]string{
 					incidentCaseKindLabel:    incidentCaseKindValue,
 					incidentCaseProjectLabel: pk.Name,

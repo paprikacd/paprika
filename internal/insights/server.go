@@ -320,7 +320,7 @@ func (s *Server) Handler() http.Handler {
 	api.HandleFunc("POST /api/dashboards/{id}/revisions/{revision}/restore", s.restoreDashboardRevision)
 	// External webhook ingestion verifies its own HMAC-SHA256 shared secret instead of the internal proxy bearer token.
 	mux.HandleFunc("POST /api/events/ingest", s.ingestEventsWebhook)
-	mux.Handle("/api/", s.authenticate(s.scopeObserveCatalog(api)))
+	mux.Handle("/api/", withGzipCompression(s.authenticate(s.scopeObserveCatalog(api))))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Cache-Control", "no-store")
