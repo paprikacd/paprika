@@ -262,11 +262,11 @@ func (m *roleModel) ownersAt(ctx context.Context, p *Principal, n *need) ([]stri
 		}
 	}
 	for i := range m.install {
-		if rule := &m.install[i]; rule.Role.Allows(PermissionAccessManage) && ruleCovers(rule, n) {
-			subjects = append(subjects, rule.Subjects...)
+		if rule := &m.install[i]; rule.role.Allows(PermissionAccessManage) && rule.covers(n.Namespace, n.Project, n.Possible) {
+			subjects = append(subjects, rule.raw.Subjects...)
 		}
 	}
-	return ownerNames(append(subjects, m.owners...)), nil
+	return ownerNames(append(subjects, m.rawOwners...)), nil
 }
 
 // projectsToAsk returns the project n names. When a call is refused before its
@@ -410,12 +410,12 @@ func (m *roleModel) accessAt(ctx context.Context, p *Principal, project ProjectR
 
 func (m *roleModel) grantsOf(ctx context.Context, p *Principal) ([]Grant, error) {
 	var grants []Grant
-	if roleSubjectMatches(m.owners, p) {
+	if m.owners.matches(p) {
 		grants = append(grants, Grant{Role: RoleAdmin})
 	}
 	for i := range m.install {
-		if rule := &m.install[i]; roleSubjectMatches(rule.Subjects, p) {
-			grants = append(grants, Grant{Role: rule.Role, Namespaces: named(rule.Namespaces), Projects: named(rule.Projects)})
+		if rule := &m.install[i]; rule.subjects.matches(p) {
+			grants = append(grants, Grant{Role: rule.role, Namespaces: named(rule.raw.Namespaces), Projects: named(rule.raw.Projects)})
 		}
 	}
 	inProjects, err := m.projectGrants(ctx, p)

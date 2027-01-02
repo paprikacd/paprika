@@ -97,3 +97,84 @@ func TestWithGzipCompressionCompressesLargeJSONAndSkipsSmallOrUnsupported(t *tes
 		t.Fatalf("unexpected 304 response: code=%d encoding=%q", nmRec.Code, nmRec.Header().Get("Content-Encoding"))
 	}
 }
+
+func TestWithGzipCompressionCaseInsensitiveHeadersAndChunkedThreshold(t *testing.T) {
+	t.Parallel()
+
+	chunk := []byte(strings.Repeat("a", 400))
+	handler := withGzipCompression(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "Application/JSON; charset=utf-8")
+		w.WriteHeader(http.StatusOK)
+		for range 4 {
+			_, _ = w.Write(chunk)
+		}
+	}))
+
+	for range 3 {
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/chunked", http.NoBody)
+		req.Header.Set("Accept-Encoding", "br, GZIP, deflate")
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+
+		if rec.Header().Get("Content-Encoding") != "gzip" {
+			t.Fatalf("expected Content-Encoding: gzip, got %q", rec.Header().Get("Content-Encoding"))
+		}
+		gr, err := gzip.NewReader(rec.Body)
+		if err != nil {
+			t.Fatalf("open gzip reader: %v", err)
+		}
+		body, err := io.ReadAll(gr)
+		_ = gr.Close()
+		if err != nil {
+			t.Fatalf("read gzip body: %v", err)
+		}
+		if len(body) != 1600 {
+			t.Fatalf("expected 1600 decoded bytes, got %d", len(body))
+		}
+	}
+}
+
+type discardResponseWriter struct {
+	header http.Header
+	code   int
+}
+
+func (d *discardResponseWriter) Header() http.Header         { return d.header }
+func (d *discardResponseWriter) Write(p []byte) (int, error) { return len(p), nil }
+func (d *discardResponseWriter) WriteHeader(code int)        { d.code = code }
+
+func BenchmarkWithGzipCompressionSmallJSON(b *testing.B) {
+	payload := []byte(`{"status":"ok","count":42}`)
+	handler := withGzipCompression(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write(payload)
+	}))
+	req := httptest.NewRequestWithContext(b.Context(), http.MethodGet, "/small", http.NoBody)
+	req.Header.Set("Accept-Encoding", "gzip, deflate, br")
+	rw := &discardResponseWriter{header: make(http.Header, 4)}
+
+	b.ReportAllocs()
+	b.ResetTimer()
+	for range b.N {
+		clear(rw.header)
+		handler.ServeHTTP(rw, req)
+	}
+}
+
+func BenchmarkWithGzipCompressionLargeJSON(b *testing.B) {
+	payload := []byte(`{"series":"` + strings.Repeat("metric-point-1234567890,", 200) + `"}`)
+	handler := withGzipCompression(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write(payload)
+	}))
+	req := httptest.NewRequestWithContext(b.Context(), http.MethodGet, "/large", http.NoBody)
+	req.Header.Set("Accept-Encoding", "gzip, deflate, br")
+	rw := &discardResponseWriter{header: make(http.Header, 4)}
+
+	b.ReportAllocs()
+	b.ResetTimer()
+	for range b.N {
+		clear(rw.header)
+		handler.ServeHTTP(rw, req)
+	}
+}

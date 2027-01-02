@@ -28,6 +28,119 @@ type need struct {
 	Possible bool
 }
 
+type compiledRoleSubjectKind uint8
+
+const (
+	roleSubjectRaw compiledRoleSubjectKind = iota
+	roleSubjectUser
+	roleSubjectGroup
+)
+
+type compiledRoleSubject struct {
+	kind  compiledRoleSubjectKind
+	value string
+}
+
+type compiledRoleSubjects struct {
+	any     bool
+	entries []compiledRoleSubject
+}
+
+func compileRoleSubjects(subjects []string) compiledRoleSubjects {
+	var compiled compiledRoleSubjects
+	if len(subjects) == 0 {
+		return compiled
+	}
+	entries := make([]compiledRoleSubject, 0, len(subjects))
+	for _, subject := range subjects {
+		kind, name, _ := strings.Cut(subject, ":")
+		switch kind {
+		case "*":
+			compiled.any = true
+			return compiled
+		case "user":
+			if name != "" {
+				entries = append(entries, compiledRoleSubject{kind: roleSubjectUser, value: name})
+			}
+		case "group":
+			entries = append(entries, compiledRoleSubject{kind: roleSubjectGroup, value: name})
+		case "ci":
+			// Reserved for CI jobs.
+		default:
+			if subject != "" {
+				entries = append(entries, compiledRoleSubject{kind: roleSubjectRaw, value: subject})
+			}
+		}
+	}
+	compiled.entries = entries
+	return compiled
+}
+
+func (c *compiledRoleSubjects) matches(p *Principal) bool {
+	if c.any {
+		return true
+	}
+	for i := range c.entries {
+		entry := &c.entries[i]
+		switch entry.kind {
+		case roleSubjectUser:
+			if p.EmailVerified && strings.EqualFold(entry.value, p.Email) {
+				return true
+			}
+		case roleSubjectGroup:
+			if p.IsInGroup(entry.value) {
+				return true
+			}
+		case roleSubjectRaw:
+			if entry.value == p.Subject {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+type compiledInstallRule struct {
+	role         Role
+	subjects     compiledRoleSubjects
+	anyNamespace bool
+	namespaces   []string
+	noProjects   bool
+	anyProject   bool
+	projects     []string
+	raw          RBACRule
+}
+
+func compileInstallRule(rule *RBACRule) compiledInstallRule {
+	anyNS, namespaces := compileWildcardList(rule.Namespaces, false)
+	anyProj, projects := compileWildcardList(rule.Projects, false)
+	return compiledInstallRule{
+		role:         rule.Role,
+		subjects:     compileRoleSubjects(rule.Subjects),
+		anyNamespace: anyNS,
+		namespaces:   namespaces,
+		noProjects:   len(rule.Projects) == 0,
+		anyProject:   anyProj,
+		projects:     projects,
+		raw:          *rule,
+	}
+}
+
+func (r *compiledInstallRule) covers(namespace, project string, possible bool) bool {
+	return inCompiledScope(r.anyNamespace, r.namespaces, namespace, possible) &&
+		(r.noProjects || inCompiledScope(r.anyProject, r.projects, project, possible))
+}
+
+func inCompiledScope(anyValue bool, exact []string, name string, possible bool) bool {
+	if anyValue {
+		return true
+	}
+	if name == "" {
+		return possible && len(exact) > 0
+	}
+	return slices.Contains(exact, name)
+}
+
 // roleModel decides access from roles:
 //
 //	allowed = an install-wide role grants it
@@ -38,18 +151,24 @@ type need struct {
 type roleModel struct {
 	// agentRole is the most an agent may do, whoever it acts for.
 	agentRole Role
-	owners    []string
-	install   []RBACRule      // auth.rbac entries with a role
-	limit     *RBACAuthorizer // auth.rbac entries without one; nil when there are none
+	owners    compiledRoleSubjects
+	rawOwners []string
+	install   []compiledInstallRule // auth.rbac entries with a role
+	limit     *RBACAuthorizer       // auth.rbac entries without one; nil when there are none
 	projects  *ProjectAuthorizer
 }
 
 func newRoleModel(rules []RBACRule, owners []string, projects *ProjectAuthorizer) *roleModel {
-	m := &roleModel{agentRole: DefaultAgentRole, owners: owners, projects: projects}
+	m := &roleModel{
+		agentRole: DefaultAgentRole,
+		owners:    compileRoleSubjects(owners),
+		rawOwners: owners,
+		projects:  projects,
+	}
 	var limits []RBACRule
 	for i := range rules {
 		if rules[i].Role != "" {
-			m.install = append(m.install, rules[i])
+			m.install = append(m.install, compileInstallRule(&rules[i]))
 			continue
 		}
 		limits = append(limits, rules[i])
@@ -62,54 +181,83 @@ func newRoleModel(rules []RBACRule, owners []string, projects *ProjectAuthorizer
 
 // allows reports whether p may do n. An error means the answer is unknown.
 func (m *roleModel) allows(ctx context.Context, p *Principal, n *need) (bool, error) {
-	projects, installWide, err := m.grants(ctx, p, n)
-	if err != nil || installWide {
-		return installWide, err
+	if !m.agentMay(p, n.Permission) {
+		return false, nil
 	}
-	covers := func(entries []*corev1alpha1.AppProjectRole) bool {
-		return slices.ContainsFunc(entries, func(entry *corev1alpha1.AppProjectRole) bool { return coversApplication(entry, n) })
+	if m.installGrants(p, n) {
+		return true, nil
 	}
-	if n.Project != "" || n.Possible {
-		return slices.ContainsFunc(projects, covers), nil
+	if allowed, err := m.limitAllows(ctx, p, n); err != nil || !allowed {
+		return false, err
+	}
+	return m.allowsFromProjects(ctx, p, n)
+}
+
+func (m *roleModel) limitAllows(ctx context.Context, p *Principal, n *need) (bool, error) {
+	if m.limit == nil {
+		return true, nil
+	}
+	err := m.limit.Authorize(ctx, p, n.Action, n.Resource, n.Namespace, n.Project)
+	if errors.Is(err, ErrUnauthorized) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
+func (m *roleModel) allowsFromProjects(ctx context.Context, p *Principal, n *need) (bool, error) {
+	if m.projects == nil {
+		return false, nil
+	}
+	if n.Project != "" {
+		project, err := m.projects.appProject(ctx, defaultString(n.Namespace, "default"), n.Project)
+		if apierrors.IsNotFound(err) {
+			return false, nil
+		}
+		if err != nil {
+			return false, err
+		}
+		return projectAllows(project, p, n), nil
+	}
+	candidates, err := m.projects.appProjects(ctx, n.Namespace)
+	if err != nil {
+		return false, err
+	}
+	return allowsFromProjectList(candidates, p, n), nil
+}
+
+func allowsFromProjectList(candidates []*corev1alpha1.AppProject, p *Principal, n *need) bool {
+	if n.Possible {
+		for _, project := range candidates {
+			if projectAllows(project, p, n) {
+				return true
+			}
+		}
+		return false
 	}
 	// About a whole namespace, or something in it that no project claims. A
 	// role in each of its projects covers that; a role in one of them doesn't.
-	return n.Namespace != "" && len(projects) > 0 &&
-		!slices.ContainsFunc(projects, func(entries []*corev1alpha1.AppProjectRole) bool { return !covers(entries) }), nil
+	if n.Namespace == "" || len(candidates) == 0 {
+		return false
+	}
+	for _, project := range candidates {
+		if !projectAllows(project, p, n) {
+			return false
+		}
+	}
+	return true
 }
 
-// grants returns, for each project n may be about, the entries that give p the
-// permission there, whichever applications they are for. installWide means p
-// has it without them.
-func (m *roleModel) grants(ctx context.Context, p *Principal, n *need) (projects [][]*corev1alpha1.AppProjectRole, installWide bool, err error) {
-	if !m.agentMay(p, n.Permission) {
-		return nil, false, nil
-	}
-	if m.installGrants(p, n) {
-		return nil, true, nil
-	}
-	if m.limit != nil {
-		err = m.limit.Authorize(ctx, p, n.Action, n.Resource, n.Namespace, n.Project)
-		if errors.Is(err, ErrUnauthorized) {
-			return nil, false, nil
-		}
-		if err != nil {
-			return nil, false, err
+func projectAllows(project *corev1alpha1.AppProject, p *Principal, n *need) bool {
+	for i := range project.Spec.Roles {
+		entry := &project.Spec.Roles[i]
+		if projectRoleGrants(entry, p, n) && coversApplication(entry, n) {
+			return true
 		}
 	}
-	candidates, err := m.candidateProjects(ctx, n)
-	if err != nil {
-		return nil, false, err
-	}
-	projects = make([][]*corev1alpha1.AppProjectRole, len(candidates))
-	for i, project := range candidates {
-		for j := range project.Spec.Roles {
-			if projectRoleGrants(&project.Spec.Roles[j], p, n) {
-				projects[i] = append(projects[i], &project.Spec.Roles[j])
-			}
-		}
-	}
-	return projects, false, nil
+	return false
 }
 
 // agentMay reports whether permission is within what agents may do. A person
@@ -120,35 +268,67 @@ func (m *roleModel) agentMay(p *Principal, permission Permission) bool {
 	return p.Agent == "" || m.agentRole.Allows(permission) || permission == PermissionDashboardsEdit
 }
 
+func (m *roleModel) ownerGrants(p *Principal, permission Permission) bool {
+	return RoleAdmin.Allows(permission) && m.owners.matches(p)
+}
+
 func (m *roleModel) installGrants(p *Principal, n *need) bool {
-	if roleSubjectMatches(m.owners, p) {
-		return RoleAdmin.Allows(n.Permission)
+	if m.ownerGrants(p, n.Permission) {
+		return true
 	}
 	for i := range m.install {
 		rule := &m.install[i]
-		if rule.Role.Allows(n.Permission) && roleSubjectMatches(rule.Subjects, p) && ruleCovers(rule, n) {
+		if rule.role.Allows(n.Permission) && rule.subjects.matches(p) && rule.covers(n.Namespace, n.Project, n.Possible) {
 			return true
 		}
 	}
 	return false
 }
 
-// ruleCovers reports whether an install rule reaches where n is about.
-func ruleCovers(rule *RBACRule, n *need) bool {
-	return inScope(rule.Namespaces, n.Namespace, n.Possible) &&
-		(len(rule.Projects) == 0 || inScope(rule.Projects, n.Project, n.Possible))
+// matchingInstallRules filters compiled install rules once for (p, permission).
+func (m *roleModel) matchingInstallRules(
+	p *Principal,
+	permission Permission,
+	dst []*compiledInstallRule,
+) (matched []*compiledInstallRule, grantsAll bool) {
+	for i := range m.install {
+		rule := &m.install[i]
+		if !rule.role.Allows(permission) || !rule.subjects.matches(p) {
+			continue
+		}
+		if rule.anyNamespace && (rule.noProjects || rule.anyProject) {
+			return nil, true
+		}
+		dst = append(dst, rule)
+	}
+	return dst, false
 }
 
-// inScope reports whether a grant's scope covers name. An empty name is all of
-// them, or with possible any of them.
-func inScope(scope []string, name string, possible bool) bool {
-	if slices.Contains(scope, "*") {
+func installRulesCover(rules []*compiledInstallRule, namespace, project string, possible bool) bool {
+	for _, rule := range rules {
+		if rule.covers(namespace, project, possible) {
+			return true
+		}
+	}
+	return false
+}
+
+func (m *roleModel) limitAllowsScope(
+	limitRules []*compiledRBACRule,
+	limitAll bool,
+	resource Resource,
+	namespace, project string,
+) bool {
+	if m.limit == nil || limitAll {
 		return true
 	}
-	if name == "" {
-		return possible && len(scope) > 0
+	if len(limitRules) == 0 {
+		return false
 	}
-	return slices.Contains(scope, name)
+	if resource == ResourceCompute && project == "" {
+		project = "*"
+	}
+	return matchesAnyCompiledScope(limitRules, namespace, project)
 }
 
 // candidateProjects returns the project n names, or every project it may be
@@ -218,20 +398,27 @@ func coversApplication(entry *corev1alpha1.AppProjectRole, n *need) bool {
 // verified can match. A kind of subject never matches another person's raw
 // subject that happens to be spelled the same.
 func roleSubjectMatches(subjects []string, p *Principal) bool {
-	return slices.ContainsFunc(subjects, func(subject string) bool {
-		switch kind, name, _ := strings.Cut(subject, ":"); kind {
-		case "*":
+	for _, subject := range subjects {
+		if roleSubjectMatchesOne(subject, p) {
 			return true
-		case "user":
-			return name != "" && p.EmailVerified && strings.EqualFold(name, p.Email)
-		case "group":
-			return p.IsInGroup(name)
-		case "ci":
-			return false // Reserved for CI jobs.
-		default:
-			return subject != "" && subject == p.Subject
 		}
-	})
+	}
+	return false
+}
+
+func roleSubjectMatchesOne(subject string, p *Principal) bool {
+	switch kind, name, _ := strings.Cut(subject, ":"); kind {
+	case "*":
+		return true
+	case "user":
+		return name != "" && p.EmailVerified && strings.EqualFold(name, p.Email)
+	case "group":
+		return p.IsInGroup(name)
+	case "ci":
+		return false // Reserved for CI jobs.
+	default:
+		return subject != "" && subject == p.Subject
+	}
 }
 
 // validateRoles refuses settings the role model can't act on, so that a typing

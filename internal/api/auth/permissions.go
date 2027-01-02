@@ -58,15 +58,26 @@ const (
 	PermissionInstallView Permission = "install.view"
 )
 
-// readOnlyPermissions change nothing. Everything else does.
-var readOnlyPermissions = []Permission{
-	PermissionApplicationsView, PermissionApplicationsLogs, PermissionApplicationsManifests,
-	PermissionWorkflowsView, PermissionWorkloadsView, PermissionStreamView, PermissionClustersView,
-	PermissionDashboardsView, PermissionSignalsQuery, PermissionProvidersView, PermissionInstallView,
+// readOnlyPermissionSet lists permissions that look and change nothing.
+var readOnlyPermissionSet = map[Permission]struct{}{
+	PermissionApplicationsView:      {},
+	PermissionApplicationsLogs:      {},
+	PermissionApplicationsManifests: {},
+	PermissionWorkflowsView:         {},
+	PermissionWorkloadsView:         {},
+	PermissionStreamView:            {},
+	PermissionClustersView:          {},
+	PermissionDashboardsView:        {},
+	PermissionSignalsQuery:          {},
+	PermissionProvidersView:         {},
+	PermissionInstallView:           {},
 }
 
 // ReadOnly reports whether p lets its holder look and change nothing.
-func (p Permission) ReadOnly() bool { return slices.Contains(readOnlyPermissions, p) }
+func (p Permission) ReadOnly() bool {
+	_, ok := readOnlyPermissionSet[p]
+	return ok
+}
 
 // Permissions returns every permission in alphabetical order.
 func Permissions() []Permission { return slices.Sorted(maps.Keys(permissionLabels)) }

@@ -57,15 +57,57 @@ var rolePermissions = map[Role][]Permission{
 	RoleAdmin:      slices.Concat(viewerPermissions, deployerPermissions, approverPermissions, maintainerPermissions, ownerPermissions, adminPermissions),
 }
 
+var (
+	viewerPermissionSet     = permissionSet(rolePermissions[RoleViewer])
+	deployerPermissionSet   = permissionSet(rolePermissions[RoleDeployer])
+	approverPermissionSet   = permissionSet(rolePermissions[RoleApprover])
+	maintainerPermissionSet = permissionSet(rolePermissions[RoleMaintainer])
+	ownerPermissionSet      = permissionSet(rolePermissions[RoleOwner])
+	adminPermissionSet      = permissionSet(rolePermissions[RoleAdmin])
+)
+
+func permissionSet(perms []Permission) map[Permission]struct{} {
+	set := make(map[Permission]struct{}, len(perms))
+	for _, p := range perms {
+		set[p] = struct{}{}
+	}
+	return set
+}
+
 // Allows reports whether the role holds p. An unknown role holds nothing.
 func (r Role) Allows(p Permission) bool {
-	return slices.Contains(rolePermissions[r], p)
+	switch r {
+	case RoleViewer:
+		_, ok := viewerPermissionSet[p]
+		return ok
+	case RoleDeployer:
+		_, ok := deployerPermissionSet[p]
+		return ok
+	case RoleApprover:
+		_, ok := approverPermissionSet[p]
+		return ok
+	case RoleMaintainer:
+		_, ok := maintainerPermissionSet[p]
+		return ok
+	case RoleOwner:
+		_, ok := ownerPermissionSet[p]
+		return ok
+	case RoleAdmin:
+		_, ok := adminPermissionSet[p]
+		return ok
+	default:
+		return false
+	}
 }
 
 // Known reports whether r is one of the roles above.
 func (r Role) Known() bool {
-	_, ok := rolePermissions[r]
-	return ok
+	switch r {
+	case RoleViewer, RoleDeployer, RoleApprover, RoleMaintainer, RoleOwner, RoleAdmin:
+		return true
+	default:
+		return false
+	}
 }
 
 // LeastRole returns the role with the fewest permissions that holds p.

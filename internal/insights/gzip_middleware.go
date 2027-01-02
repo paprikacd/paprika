@@ -1,27 +1,32 @@
 package insights
 
 import (
-	"bytes"
 	"compress/gzip"
 	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
-	"strings"
 	"sync"
 )
 
 const insightsGzipMinBytes = 1024
 
-var insightsGzipPool = sync.Pool{
-	New: func() any {
-		w, err := gzip.NewWriterLevel(io.Discard, gzip.BestSpeed)
-		if err != nil {
-			return nil
-		}
-		return w
-	},
-}
+var (
+	insightsGzipPool = sync.Pool{
+		New: func() any {
+			w, err := gzip.NewWriterLevel(io.Discard, gzip.BestSpeed)
+			if err != nil {
+				return nil
+			}
+			return w
+		},
+	}
+	insightsGzipWriterPool = sync.Pool{
+		New: func() any {
+			return &gzipBufferingWriter{}
+		},
+	}
+)
 
 // withGzipCompression compresses eligible JSON API responses when the caller
 // advertises gzip support via Accept-Encoding. Small responses (<1 KiB),
@@ -34,14 +39,91 @@ func withGzipCompression(next http.Handler) http.Handler {
 			return
 		}
 		w.Header().Add("Vary", "Accept-Encoding")
-		gw := &gzipBufferingWriter{ResponseWriter: w, status: http.StatusOK}
+		gw := acquireGzipBufferingWriter(w)
+		defer releaseGzipBufferingWriter(gw)
 		next.ServeHTTP(gw, r)
 		gw.finish()
 	})
 }
 
+func acquireGzipBufferingWriter(w http.ResponseWriter) *gzipBufferingWriter {
+	gw, ok := insightsGzipWriterPool.Get().(*gzipBufferingWriter)
+	if !ok || gw == nil {
+		gw = &gzipBufferingWriter{}
+	}
+	gw.ResponseWriter = w
+	gw.status = http.StatusOK
+	gw.wroteHeader = false
+	gw.passthrough = false
+	gw.bufLen = 0
+	gw.gz = nil
+	return gw
+}
+
+func releaseGzipBufferingWriter(gw *gzipBufferingWriter) {
+	if gw.gz != nil {
+		gw.gz.Reset(io.Discard)
+		insightsGzipPool.Put(gw.gz)
+		gw.gz = nil
+	}
+	gw.ResponseWriter = nil
+	gw.bufLen = 0
+	insightsGzipWriterPool.Put(gw)
+}
+
 func acceptsGzip(header string) bool {
-	return strings.Contains(strings.ToLower(header), "gzip")
+	return containsFoldASCII(header, "gzip")
+}
+
+func lowerASCII(b byte) byte {
+	if b >= 'A' && b <= 'Z' {
+		return b + ('a' - 'A')
+	}
+	return b
+}
+
+// containsFoldASCII reports whether s contains the lowercase ASCII needle
+// without allocating a lowercased copy of s.
+func containsFoldASCII(s, lowerNeedle string) bool {
+	n := len(lowerNeedle)
+	if n == 0 {
+		return true
+	}
+	if len(s) < n {
+		return false
+	}
+	first := lowerNeedle[0]
+	limit := len(s) - n
+	for i := 0; i <= limit; i++ {
+		if lowerASCII(s[i]) != first {
+			continue
+		}
+		match := true
+		for j := 1; j < n; j++ {
+			if lowerASCII(s[i+j]) != lowerNeedle[j] {
+				match = false
+				break
+			}
+		}
+		if match {
+			return true
+		}
+	}
+	return false
+}
+
+// hasPrefixFoldASCII reports whether s starts with the lowercase ASCII prefix
+// without allocating a lowercased copy of s.
+func hasPrefixFoldASCII(s, lowerPrefix string) bool {
+	if len(s) < len(lowerPrefix) {
+		return false
+	}
+	for i := range len(lowerPrefix) {
+		if lowerASCII(s[i]) != lowerPrefix[i] {
+			return false
+		}
+	}
+	return true
 }
 
 type gzipBufferingWriter struct {
@@ -49,7 +131,8 @@ type gzipBufferingWriter struct {
 	status      int
 	wroteHeader bool
 	passthrough bool
-	buf         bytes.Buffer
+	bufLen      int
+	buf         [insightsGzipMinBytes]byte
 	gz          *gzip.Writer
 }
 
@@ -72,8 +155,8 @@ func (g *gzipBufferingWriter) shouldBuffer() bool {
 	if g.Header().Get("Content-Encoding") != "" {
 		return false
 	}
-	ct := strings.ToLower(g.Header().Get("Content-Type"))
-	return ct == "" || strings.HasPrefix(ct, "application/json")
+	ct := g.Header().Get("Content-Type")
+	return ct == "" || hasPrefixFoldASCII(ct, "application/json")
 }
 
 func (g *gzipBufferingWriter) Write(p []byte) (int, error) {
@@ -86,7 +169,7 @@ func (g *gzipBufferingWriter) Write(p []byte) (int, error) {
 	if g.gz != nil {
 		return g.writeCompressed(p)
 	}
-	if g.buf.Len()+len(p) < insightsGzipMinBytes {
+	if g.bufLen+len(p) < insightsGzipMinBytes {
 		return g.writeBuffered(p)
 	}
 	if !g.shouldBuffer() || g.startGzip() != nil {
@@ -113,10 +196,8 @@ func (g *gzipBufferingWriter) writeCompressed(p []byte) (int, error) {
 }
 
 func (g *gzipBufferingWriter) writeBuffered(p []byte) (int, error) {
-	n, err := g.buf.Write(p)
-	if err != nil {
-		return n, fmt.Errorf("buffer insights response: %w", err)
-	}
+	n := copy(g.buf[g.bufLen:], p)
+	g.bufLen += n
 	return n, nil
 }
 
@@ -136,11 +217,11 @@ func (g *gzipBufferingWriter) startGzip() error {
 		gz.Reset(g.ResponseWriter)
 	}
 	g.gz = gz
-	if g.buf.Len() > 0 {
-		if _, err := g.gz.Write(g.buf.Bytes()); err != nil {
+	if g.bufLen > 0 {
+		if _, err := g.gz.Write(g.buf[:g.bufLen]); err != nil {
 			return fmt.Errorf("flush buffered gzip prefix: %w", err)
 		}
-		g.buf.Reset()
+		g.bufLen = 0
 	}
 	return nil
 }
@@ -148,11 +229,11 @@ func (g *gzipBufferingWriter) startGzip() error {
 func (g *gzipBufferingWriter) flushPassthrough() {
 	g.passthrough = true
 	g.ResponseWriter.WriteHeader(g.status)
-	if g.buf.Len() > 0 {
-		if _, err := g.ResponseWriter.Write(g.buf.Bytes()); err != nil { // #nosec G705 -- flushes handler's buffered application/json bytes verbatim
+	if g.bufLen > 0 {
+		if _, err := g.ResponseWriter.Write(g.buf[:g.bufLen]); err != nil { // #nosec G705 -- flushes handler's buffered application/json bytes verbatim
 			slog.Debug("could not flush passthrough insights response", "error", err)
 		}
-		g.buf.Reset()
+		g.bufLen = 0
 	}
 }
 
@@ -170,10 +251,10 @@ func (g *gzipBufferingWriter) finish() {
 		return
 	}
 	g.ResponseWriter.WriteHeader(g.status)
-	if g.buf.Len() > 0 {
-		if _, err := g.ResponseWriter.Write(g.buf.Bytes()); err != nil { // #nosec G705 -- flushes handler's buffered application/json bytes verbatim
+	if g.bufLen > 0 {
+		if _, err := g.ResponseWriter.Write(g.buf[:g.bufLen]); err != nil { // #nosec G705 -- flushes handler's buffered application/json bytes verbatim
 			slog.Debug("could not flush buffered insights response", "error", err)
 		}
-		g.buf.Reset()
+		g.bufLen = 0
 	}
 }

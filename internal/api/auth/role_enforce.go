@@ -8,6 +8,9 @@ import (
 	"path"
 	"slices"
 
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	toolscache "k8s.io/client-go/tools/cache"
+
 	corev1alpha1 "github.com/benebsworth/paprika/api/core/v1alpha1"
 )
 
@@ -188,7 +191,121 @@ func (e *enforcingAuthorizer) AuthorizedProjects(
 	resource Resource,
 	candidates []ProjectRef,
 ) ([]ProjectRef, error) {
-	return filterAuthorizedProjects(ctx, e, p, action, resource, candidates)
+	if len(candidates) == 0 {
+		return nil, nil
+	}
+	if p == nil {
+		return []ProjectRef{}, nil
+	}
+	baseNeed, _ := needFor(ctx, action, resource, "", "")
+	if !e.model.agentMay(p, baseNeed.Permission) {
+		return []ProjectRef{}, nil
+	}
+	if e.model.ownerGrants(p, baseNeed.Permission) {
+		return slices.Clone(candidates), nil
+	}
+	var stackInstall [8]*compiledInstallRule
+	installRules, installAll := e.model.matchingInstallRules(p, baseNeed.Permission, stackInstall[:0])
+	if installAll {
+		return slices.Clone(candidates), nil
+	}
+	return e.filterCandidateProjects(ctx, p, &baseNeed, installRules, candidates)
+}
+
+func (e *enforcingAuthorizer) filterCandidateProjects(
+	ctx context.Context,
+	p *Principal,
+	baseNeed *need,
+	installRules []*compiledInstallRule,
+	candidates []ProjectRef,
+) ([]ProjectRef, error) {
+	projectNamed, first := ctx.Value(firstCheckKey{}).(bool)
+	clearProject := first && !projectNamed && baseNeed.Permission.ReadOnly()
+
+	var stackLimit [16]*compiledRBACRule
+	limitRules, limitAll := e.model.matchingLimitRules(p, baseNeed.Action, baseNeed.Resource, stackLimit[:0])
+	indexer := e.model.projectIndexer(ctx)
+
+	authorized := make([]ProjectRef, 0, len(candidates))
+	for _, candidate := range candidates {
+		n := candidateNeed(baseNeed, candidate, clearProject)
+		if installRulesCover(installRules, n.Namespace, n.Project, n.Possible) {
+			authorized = append(authorized, candidate)
+			continue
+		}
+		if !e.model.limitAllowsScope(limitRules, limitAll, n.Resource, n.Namespace, n.Project) {
+			continue
+		}
+		allowed, err := e.model.allowsCandidateProject(ctx, indexer, p, &n)
+		if err != nil {
+			return nil, fmt.Errorf("authorize project %s/%s: %w", candidate.Namespace, candidate.Name, fmt.Errorf("work out access: %w", err))
+		}
+		if allowed {
+			authorized = append(authorized, candidate)
+		}
+	}
+	return authorized, nil
+}
+
+func candidateNeed(baseNeed *need, candidate ProjectRef, clearProject bool) need {
+	n := *baseNeed
+	n.Namespace = candidate.Namespace
+	if !clearProject {
+		n.Project = candidate.Name
+	}
+	return n
+}
+
+func (m *roleModel) matchingLimitRules(
+	p *Principal,
+	action Action,
+	resource Resource,
+	dst []*compiledRBACRule,
+) (matched []*compiledRBACRule, allowAll bool) {
+	if m.limit == nil {
+		return nil, true
+	}
+	return m.limit.matchingRulesFor(p, action, resource, dst)
+}
+
+func (m *roleModel) projectIndexer(ctx context.Context) toolscache.Indexer {
+	if m.projects == nil {
+		return nil
+	}
+	if shared, ok := m.projects.appProjectInformer(ctx); ok && shared.HasSynced() {
+		return shared.GetIndexer()
+	}
+	return nil
+}
+
+func (m *roleModel) allowsCandidateProject(
+	ctx context.Context,
+	indexer toolscache.Indexer,
+	p *Principal,
+	n *need,
+) (bool, error) {
+	if m.projects == nil {
+		return false, nil
+	}
+	if n.Project == "" {
+		return m.allowsFromProjects(ctx, p, n)
+	}
+	ns := defaultString(n.Namespace, "default")
+	if indexer != nil {
+		project, found, err := m.projects.lookupAppProjectFromIndexer(indexer, ns, n.Project)
+		if err != nil || !found {
+			return false, err
+		}
+		return projectAllows(project, p, n), nil
+	}
+	project, err := m.projects.appProject(ctx, ns, n.Project)
+	if apierrors.IsNotFound(err) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return projectAllows(project, p, n), nil
 }
 
 // ApplicationScope returns which applications of project the caller has
@@ -244,11 +361,8 @@ func (e *enforcingAuthorizer) ApplicationScopes(
 
 // scope is allows for every application of the project n names.
 func (m *roleModel) scope(ctx context.Context, p *Principal, n *need) (ApplicationScope, error) {
-	projects, installWide, err := m.grants(ctx, p, n)
-	if err != nil || installWide {
-		return ApplicationScope{All: installWide}, err
-	}
-	return applicationScopeFromGrants(projects), nil
+	scope, _, _, err := m.scopeWithCandidates(ctx, p, n, false, nil)
+	return scope, err
 }
 
 func (m *roleModel) scopeWithCandidates(
@@ -284,19 +398,6 @@ func (m *roleModel) scopeWithCandidates(
 	return applicationScopeFromProjects(candidates, p, n), candidatesLoaded, candidates, nil
 }
 
-func applicationScopeFromGrants(projects [][]*corev1alpha1.AppProjectRole) ApplicationScope {
-	var scope ApplicationScope
-	for _, entries := range projects {
-		for _, entry := range entries {
-			if entry.Role == "" || len(entry.Applications) == 0 {
-				return ApplicationScope{All: true}
-			}
-			scope.Patterns = append(scope.Patterns, entry.Applications...)
-		}
-	}
-	return scope
-}
-
 func applicationScopeFromProjects(candidates []*corev1alpha1.AppProject, p *Principal, n *need) ApplicationScope {
 	var scope ApplicationScope
 	for _, project := range candidates {
@@ -330,8 +431,8 @@ func (m *roleModel) projectNames(ctx context.Context, p *Principal, n *need) (na
 	}
 	for i := range m.install {
 		rule := &m.install[i]
-		if rule.Role.Allows(n.Permission) && roleSubjectMatches(rule.Subjects, p) && slices.Contains(rule.Namespaces, "*") {
-			for _, name := range rule.Projects {
+		if rule.role.Allows(n.Permission) && rule.subjects.matches(p) && rule.anyNamespace {
+			for _, name := range rule.projects {
 				allowed[name] = true
 			}
 		}
@@ -352,13 +453,22 @@ func (m *roleModel) namesInProjects(ctx context.Context, p *Principal, n *need) 
 	if err != nil {
 		return nil, err
 	}
+	var stackInstall [8]*compiledInstallRule
+	installRules, installAll := m.matchingInstallRules(p, n.Permission, stackInstall[:0])
+	var (
+		stackLimit [16]*compiledRBACRule
+		limitRules []*compiledRBACRule
+		limitAll   bool
+	)
+	if m.limit != nil {
+		limitRules, limitAll = m.limit.matchingRulesFor(p, n.Action, n.Resource, stackLimit[:0])
+	}
 	for _, project := range projects {
 		in := *n
 		in.Namespace, in.Project = project.Namespace, project.Name
-		ok, err := m.allows(ctx, p, &in)
-		if err != nil {
-			return nil, err
-		}
+		ok := installAll ||
+			installRulesCover(installRules, in.Namespace, in.Project, in.Possible) ||
+			(m.limitAllowsScope(limitRules, limitAll, in.Resource, in.Namespace, in.Project) && projectAllows(project, p, &in))
 		before, seen := allowed[project.Name]
 		allowed[project.Name] = ok && (before || !seen)
 	}
