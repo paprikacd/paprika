@@ -87,6 +87,7 @@ func listAuthorizedWorkflowConfigMaps[T any](
 		return nil, fmt.Errorf("list %s: %w", spec.LabelName, err)
 	}
 	var recs []T
+	authCache := s.newListReadAuthCache(auth.ResourcePipelines)
 	for i := range list.Items {
 		rec, ok := spec.Decode(&list.Items[i])
 		if !ok {
@@ -96,7 +97,7 @@ func listAuthorizedWorkflowConfigMaps[T any](
 		if project != "" && recProj != project {
 			continue
 		}
-		if s.authorizeNamespaceProject(ctx, recNS, recProj, auth.ActionRead, auth.ResourcePipelines) != nil {
+		if !authCache.allowsNamespaceProject(ctx, recNS, recProj) {
 			continue
 		}
 		recs = append(recs, rec)

@@ -23,11 +23,13 @@ type cachedFleetResult struct {
 // for one immutable Snapshot generation. Replacing or copy-on-write editing a
 // Snapshot allocates a fresh cache, so entries never outlive their generation.
 type snapshotQueryCache struct {
-	mu         sync.RWMutex
-	maxEntries int
-	entries    map[[32]byte]cachedFleetResult
-	order      [][32]byte
-	nextEvict  int
+	mu          sync.RWMutex
+	maxEntries  int
+	entries     map[[32]byte]cachedFleetResult
+	order       [][32]byte
+	nextEvict   int
+	projectKeys []ProjectKey
+	hasProjKeys bool
 }
 
 func newSnapshotQueryCache(maxEntries int) *snapshotQueryCache {
@@ -150,6 +152,29 @@ func (c *snapshotQueryCache) len() int {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
 	return len(c.entries)
+}
+
+func (c *snapshotQueryCache) cachedProjectKeys(compute func() []ProjectKey) []ProjectKey {
+	if c == nil {
+		return compute()
+	}
+	c.mu.RLock()
+	if c.hasProjKeys {
+		keys := c.projectKeys
+		c.mu.RUnlock()
+		return keys
+	}
+	c.mu.RUnlock()
+
+	computed := compute()
+	c.mu.Lock()
+	if !c.hasProjKeys {
+		c.projectKeys = computed
+		c.hasProjKeys = true
+	}
+	keys := c.projectKeys
+	c.mu.Unlock()
+	return keys
 }
 
 func applicationQueryCacheKey(

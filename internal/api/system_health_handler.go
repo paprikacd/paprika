@@ -65,7 +65,7 @@ func (s *PaprikaServer) GetSystemHealth(
 	if snapshot == nil {
 		return nil, mapFleetError(&fleet.ErrUnavailable{Reason: "fleet snapshot is unavailable"})
 	}
-	scope, err := buildFleetQueryScopeFromProjects(
+	scope, err := buildFleetReadOnlyScopeFromProjects(
 		ctx, s.authorizer, auth.PrincipalFromContext(ctx), snapshot.ProjectKeys(nil),
 	)
 	if err != nil {

@@ -35,9 +35,10 @@ func (s *PaprikaServer) ListRollouts(
 		return nil, fmt.Errorf("listing rollouts: %w", err)
 	}
 	rollouts := make([]*paprikav1.Rollout, 0, len(list.Items))
+	authCache := s.newListReadAuthCache(auth.ResourceRollouts)
 	for i := range list.Items {
 		ro := &list.Items[i]
-		if !s.authorizeProjectFromLabels(ctx, ro, auth.ResourceRollouts) {
+		if !authCache.allowsLabeled(ctx, ro) {
 			continue
 		}
 		rollouts = append(rollouts, convertRollout(ro))
@@ -183,6 +184,7 @@ func (s *PaprikaServer) ListAnalysisRuns(
 	}
 
 	runs := make([]*paprikav1.AnalysisRun, 0, len(list.Items))
+	authCache := s.newListReadAuthCache(auth.ResourceApplications)
 	for i := range list.Items {
 		run := &list.Items[i]
 		if req.Msg.ApplicationName != "" && run.Spec.ApplicationRef != req.Msg.ApplicationName {
@@ -191,7 +193,7 @@ func (s *PaprikaServer) ListAnalysisRuns(
 		if req.Msg.Project != "" && run.GetLabels()[projectLabelKey] != req.Msg.Project {
 			continue
 		}
-		if !s.authorizeProjectFromLabels(ctx, run, auth.ResourceApplications) {
+		if !authCache.allowsLabeled(ctx, run) {
 			continue
 		}
 		runs = append(runs, convertAnalysisRun(run))

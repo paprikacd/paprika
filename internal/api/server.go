@@ -358,6 +358,7 @@ func (s *PaprikaServer) ListArtifacts(
 		return nil, fmt.Errorf("listing artifacts: %w", err)
 	}
 	artifacts := make([]*paprikav1.ArtifactRef, 0, len(list.Items))
+	authCache := s.newListReadAuthCache(auth.ResourceArtifacts)
 	for i := range list.Items {
 		a := &list.Items[i]
 		if req.Msg.PipelineName != nil && *req.Msg.PipelineName != "" {
@@ -368,7 +369,7 @@ func (s *PaprikaServer) ListArtifacts(
 		if a.GetLabels()[projectLabelKey] == "" {
 			continue
 		}
-		if !s.authorizeProjectFromLabels(ctx, a, auth.ResourceArtifacts) {
+		if !authCache.allowsLabeled(ctx, a) {
 			continue
 		}
 		artifacts = append(artifacts, convertArtifactToArtifactRef(a, nil))
@@ -471,12 +472,13 @@ func (s *PaprikaServer) ListPipelines(
 	}
 	projectFilter := strings.TrimSpace(req.Msg.Project)
 	pipelines := make([]*paprikav1.Pipeline, 0, len(list.Items))
+	authCache := s.newListReadAuthCache(auth.ResourcePipelines)
 	for i := range list.Items {
 		p := &list.Items[i]
 		if projectFilter != "" && p.GetLabels()[projectLabelKey] != projectFilter {
 			continue
 		}
-		if !s.authorizeProjectFromLabels(ctx, p, auth.ResourcePipelines) {
+		if !authCache.allowsLabeled(ctx, p) {
 			continue
 		}
 		pipelines = append(pipelines, convertPipeline(p))
@@ -558,22 +560,32 @@ func (s *PaprikaServer) ListReleases(
 		recordAPIList(ctx, "releases", started, 0, err)
 		return nil, fmt.Errorf("listing releases: %w", err)
 	}
-	releases := make([]*paprikav1.Release, 0, len(list.Items))
+	matched := make([]*pipelinesv1alpha1.Release, 0, len(list.Items))
+	authCache := s.newListReadAuthCache(auth.ResourceReleases)
 	for i := range list.Items {
 		rel := &list.Items[i]
-		if !s.releaseMatchesListRequest(ctx, rel, req.Msg) {
+		if !releaseMatchesListRequest(ctx, rel, req.Msg, authCache) {
 			continue
 		}
-		releases = append(releases, convertRelease(rel))
+		matched = append(matched, rel)
 	}
-	sortReleasesByNewest(releases)
-	total := len(releases)
-	releases = paginateReleases(releases, req.Msg.PageOffset, req.Msg.PageSize)
+	sortRawReleasesByNewest(matched)
+	total := len(matched)
+	page := paginateRawReleases(matched, req.Msg.PageOffset, req.Msg.PageSize)
+	releases := make([]*paprikav1.Release, len(page))
+	for i, rel := range page {
+		releases[i] = convertRelease(rel)
+	}
 	recordAPIList(ctx, "releases", started, len(releases), nil)
 	return connect.NewResponse(&paprikav1.ListReleasesResponse{Releases: releases, TotalCount: safeInt32(total)}), nil
 }
 
-func (s *PaprikaServer) releaseMatchesListRequest(ctx context.Context, rel *pipelinesv1alpha1.Release, req *paprikav1.ListReleasesRequest) bool {
+func releaseMatchesListRequest(
+	ctx context.Context,
+	rel *pipelinesv1alpha1.Release,
+	req *paprikav1.ListReleasesRequest,
+	authCache *listReadAuthCache,
+) bool {
 	labels := rel.GetLabels()
 	if req.ApplicationName != "" && labels[engine.ApplicationNameLabelKey] != req.ApplicationName {
 		return false
@@ -581,19 +593,21 @@ func (s *PaprikaServer) releaseMatchesListRequest(ctx context.Context, rel *pipe
 	if req.Project != "" && labels[projectLabelKey] != req.Project {
 		return false
 	}
-	return s.authorizeProjectFromLabels(ctx, rel, auth.ResourceReleases)
+	return authCache.allowsLabeled(ctx, rel)
 }
 
-func sortReleasesByNewest(releases []*paprikav1.Release) {
+func sortRawReleasesByNewest(releases []*pipelinesv1alpha1.Release) {
 	sort.SliceStable(releases, func(i, j int) bool {
-		if releases[i].CreatedAt == releases[j].CreatedAt {
+		ci := releases[i].CreationTimestamp.Unix()
+		cj := releases[j].CreationTimestamp.Unix()
+		if ci == cj {
 			return releases[i].Name < releases[j].Name
 		}
-		return releases[i].CreatedAt > releases[j].CreatedAt
+		return ci > cj
 	})
 }
 
-func paginateReleases(releases []*paprikav1.Release, pageOffset, pageSize int32) []*paprikav1.Release {
+func paginateRawReleases(releases []*pipelinesv1alpha1.Release, pageOffset, pageSize int32) []*pipelinesv1alpha1.Release {
 	if pageOffset <= 0 && pageSize <= 0 {
 		return releases
 	}
@@ -623,9 +637,10 @@ func (s *PaprikaServer) ListStages(
 		return nil, fmt.Errorf("listing stages: %w", err)
 	}
 	stages := make([]*paprikav1.Stage, 0, len(list.Items))
+	authCache := s.newListReadAuthCache(auth.ResourceStages)
 	for i := range list.Items {
 		st := &list.Items[i]
-		if !s.authorizeProjectFromLabels(ctx, st, auth.ResourceStages) {
+		if !authCache.allowsLabeled(ctx, st) {
 			continue
 		}
 		stages = append(stages, convertStage(st))
@@ -702,12 +717,13 @@ func (s *PaprikaServer) ListApplicationSets(
 		return nil, fmt.Errorf("listing applicationsets: %w", err)
 	}
 	sets := make([]*paprikav1.ApplicationSet, 0, len(list.Items))
+	authCache := s.newListReadAuthCache(auth.ResourceApplications)
 	for i := range list.Items {
 		a := &list.Items[i]
 		if a.GetLabels()[projectLabelKey] == "" {
 			continue
 		}
-		if !s.authorizeProjectFromLabels(ctx, a, auth.ResourceApplications) {
+		if !authCache.allowsLabeled(ctx, a) {
 			continue
 		}
 		sets = append(sets, convertApplicationSet(a))
@@ -732,8 +748,9 @@ func (s *PaprikaServer) ListNotificationConfigs(
 		return nil, fmt.Errorf("listing notification configs: %w", err)
 	}
 	configs := make([]*paprikav1.NotificationConfig, 0, len(list.Items))
+	authCache := s.newListReadAuthCache(auth.ResourceApplications)
 	for i := range list.Items {
-		if !s.authorizeProjectFromLabels(ctx, &list.Items[i], auth.ResourceApplications) {
+		if !authCache.allowsLabeled(ctx, &list.Items[i]) {
 			continue
 		}
 		configs = append(configs, convertNotificationConfig(&list.Items[i]))

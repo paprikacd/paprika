@@ -125,6 +125,105 @@ func (a *ProjectAuthorizer) authorizedProjectsFromIndexer(
 	return authorized, nil
 }
 
+// ProjectAccess captures both read and write authorization for one candidate
+// project from a single AppProject lookup.
+type ProjectAccess struct {
+	Project ProjectRef
+	Read    bool
+	Write   bool
+}
+
+// AuthorizedProjectAccess evaluates read and write access for each candidate
+// project using at most one AppProject lookup per candidate, returning only
+// projects the caller may read.
+func (a *ProjectAuthorizer) AuthorizedProjectAccess(
+	ctx context.Context,
+	p *Principal,
+	candidates []ProjectRef,
+) ([]ProjectAccess, error) {
+	if len(candidates) == 0 {
+		return nil, nil
+	}
+	if shared, ok := a.appProjectInformer(ctx); ok && shared.HasSynced() {
+		return a.authorizedProjectAccessFromIndexer(shared.GetIndexer(), p, candidates)
+	}
+	return a.authorizedProjectAccessFromReader(ctx, p, candidates)
+}
+
+func (a *ProjectAuthorizer) authorizedProjectAccessFromIndexer(
+	indexer toolscache.Indexer,
+	p *Principal,
+	candidates []ProjectRef,
+) ([]ProjectAccess, error) {
+	results := make([]ProjectAccess, 0, len(candidates))
+	for _, candidate := range candidates {
+		if candidate.Name == "" {
+			results = append(results, ProjectAccess{Project: candidate, Read: true, Write: true})
+			continue
+		}
+		ns := candidate.Namespace
+		if ns == "" {
+			ns = "default"
+		}
+		ap, found, err := a.lookupAppProjectFromIndexer(indexer, ns, candidate.Name)
+		if err != nil {
+			return nil, fmt.Errorf("authorize project %s/%s: %w", candidate.Namespace, candidate.Name, err)
+		}
+		if !found {
+			if candidate.Name == "default" {
+				results = append(results, ProjectAccess{Project: candidate, Read: true, Write: true})
+			}
+			continue
+		}
+		if !authorizeAppProject(ap, p, ActionRead) {
+			continue
+		}
+		results = append(results, ProjectAccess{
+			Project: candidate,
+			Read:    true,
+			Write:   authorizeAppProject(ap, p, ActionWrite),
+		})
+	}
+	return results, nil
+}
+
+func (a *ProjectAuthorizer) authorizedProjectAccessFromReader(
+	ctx context.Context,
+	p *Principal,
+	candidates []ProjectRef,
+) ([]ProjectAccess, error) {
+	results := make([]ProjectAccess, 0, len(candidates))
+	for _, candidate := range candidates {
+		if candidate.Name == "" {
+			results = append(results, ProjectAccess{Project: candidate, Read: true, Write: true})
+			continue
+		}
+		ns := candidate.Namespace
+		if ns == "" {
+			ns = "default"
+		}
+		ap, err := a.appProject(ctx, ns, candidate.Name)
+		if err != nil {
+			if apierrors.IsNotFound(err) {
+				if candidate.Name == "default" {
+					results = append(results, ProjectAccess{Project: candidate, Read: true, Write: true})
+				}
+				continue
+			}
+			return nil, fmt.Errorf("authorize project %s/%s: %w", candidate.Namespace, candidate.Name, err)
+		}
+		if !authorizeAppProject(ap, p, ActionRead) {
+			continue
+		}
+		results = append(results, ProjectAccess{
+			Project: candidate,
+			Read:    true,
+			Write:   authorizeAppProject(ap, p, ActionWrite),
+		})
+	}
+	return results, nil
+}
+
 func authorizeAppProject(ap *corev1alpha1.AppProject, p *Principal, action Action) bool {
 	for i := range ap.Spec.Roles {
 		role := &ap.Spec.Roles[i]

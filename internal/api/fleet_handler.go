@@ -105,7 +105,7 @@ func (s *PaprikaServer) QueryFleetMap(
 	if err != nil {
 		return nil, err
 	}
-	scope, err := buildFleetQueryScope(
+	scope, err := buildFleetReadOnlyScope(
 		ctx, reader, s.authorizer, auth.PrincipalFromContext(ctx), filter.Namespaces,
 	)
 	if err != nil {
@@ -158,7 +158,7 @@ func (s *PaprikaServer) QueryFleetMatrix(
 	if err != nil {
 		return nil, err
 	}
-	scope, err := buildFleetQueryScope(
+	scope, err := buildFleetReadOnlyScope(
 		ctx, reader, s.authorizer, auth.PrincipalFromContext(ctx), filter.Namespaces,
 	)
 	if err != nil {

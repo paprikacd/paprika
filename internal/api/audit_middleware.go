@@ -3,6 +3,8 @@ package apiserver
 import (
 	"context"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 	"unicode"
 
@@ -115,10 +117,42 @@ func AuditRefusals(a audit.Auditor) func(context.Context, connect.AnyRequest, er
 	}
 }
 
+const maxCachedAuditProcedures = 512
+
+type auditClassification struct {
+	action   string
+	resource string
+	mutating bool
+}
+
+var (
+	auditClassificationCache      sync.Map
+	auditClassificationCacheCount atomic.Int64
+)
+
 // classifyAudit splits the connect procedure (e.g.
 // "/paprika.v1.PaprikaService/SyncApplication") into an audit action and
 // resource kind. RPCs that are not mutating return mutating=false.
 func classifyAudit(procedure string) (action, resource string, mutating bool) {
+	if cached, ok := auditClassificationCache.Load(procedure); ok {
+		if entry, valid := cached.(auditClassification); valid {
+			return entry.action, entry.resource, entry.mutating
+		}
+	}
+	action, resource, mutating = computeAuditClassification(procedure)
+	if auditClassificationCacheCount.Load() < maxCachedAuditProcedures {
+		if _, loaded := auditClassificationCache.LoadOrStore(procedure, auditClassification{
+			action:   action,
+			resource: resource,
+			mutating: mutating,
+		}); !loaded {
+			auditClassificationCacheCount.Add(1)
+		}
+	}
+	return action, resource, mutating
+}
+
+func computeAuditClassification(procedure string) (action, resource string, mutating bool) {
 	method := procedure
 	if idx := strings.LastIndex(procedure, "/"); idx >= 0 {
 		method = procedure[idx+1:]

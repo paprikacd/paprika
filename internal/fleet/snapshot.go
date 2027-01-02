@@ -128,25 +128,48 @@ func (s *Snapshot) ProjectKeys(namespaces []string) []ProjectKey {
 		return []ProjectKey{}
 	}
 
-	namespaceSet := projectNamespaceSet(namespaces)
-	projects := make(map[ProjectKey]struct{}, len(s.Projects)+len(s.Applications))
-	for project := range s.Projects {
-		if completeObjectKey(project) && projectNamespaceAllowed(project, namespaceSet) {
-			projects[project] = struct{}{}
-		}
-	}
-	for id := range s.Applications {
-		project := s.Applications[id].Project
-		if completeObjectKey(project) && projectNamespaceAllowed(project, namespaceSet) {
-			projects[project] = struct{}{}
-		}
+	all := s.allProjectKeys()
+	if len(namespaces) == 0 {
+		out := make([]ProjectKey, len(all))
+		copy(out, all)
+		return out
 	}
 
-	keys := make([]ProjectKey, 0, len(projects))
-	for project := range projects {
-		keys = append(keys, project)
+	namespaceSet := projectNamespaceSet(namespaces)
+	if len(namespaceSet) == 0 {
+		out := make([]ProjectKey, len(all))
+		copy(out, all)
+		return out
 	}
-	return sortedUniqueObjectKeys(keys)
+	filtered := make([]ProjectKey, 0, len(all))
+	for _, project := range all {
+		if projectNamespaceAllowed(project, namespaceSet) {
+			filtered = append(filtered, project)
+		}
+	}
+	return filtered
+}
+
+func (s *Snapshot) allProjectKeys() []ProjectKey {
+	return s.queryCache.cachedProjectKeys(func() []ProjectKey {
+		projects := make(map[ProjectKey]struct{}, len(s.Projects)+len(s.ByProject))
+		for project := range s.Projects {
+			if completeObjectKey(project) {
+				projects[project] = struct{}{}
+			}
+		}
+		for id := range s.Applications {
+			project := s.Applications[id].Project
+			if completeObjectKey(project) {
+				projects[project] = struct{}{}
+			}
+		}
+		keys := make([]ProjectKey, 0, len(projects))
+		for project := range projects {
+			keys = append(keys, project)
+		}
+		return sortedUniqueObjectKeys(keys)
+	})
 }
 
 func validateSnapshot(builder *Snapshot) error {

@@ -49,16 +49,136 @@ var fleetCapabilityGrants = [...]fleetCapabilityGrant{
 	},
 }
 
-// capabilityPermissions is what each capability needs once roles decide. It
-// names the permission of the methods behind the capability.
-var capabilityPermissions = map[fleet.Capability]auth.Permission{
-	fleet.CapabilityApplicationSync: auth.PermissionApplicationsSync,
-	fleet.CapabilityReleaseRollback: auth.PermissionReleasesRollback,
-	fleet.CapabilityGateApprove:     auth.PermissionGatesApprove,
-	fleet.CapabilityPipelineRetry:   auth.PermissionApplicationsSync,
-	fleet.CapabilityRolloutHold:     auth.PermissionRolloutsControl,
-	fleet.CapabilityResourcePatch:   auth.PermissionApplicationsPatch,
-	fleet.CapabilityDriftIgnore:     auth.PermissionApplicationsEdit,
+// capabilityPermissionGroups groups capabilities by unique role Permission so
+// roleFleetQueryScope evaluates each permission once per project.
+type capabilityPermissionGroup struct {
+	permission   auth.Permission
+	capabilities []fleet.Capability
+}
+
+var capabilityPermissionGroups = [...]capabilityPermissionGroup{
+	{
+		permission:   auth.PermissionApplicationsSync,
+		capabilities: []fleet.Capability{fleet.CapabilityApplicationSync, fleet.CapabilityPipelineRetry},
+	},
+	{
+		permission:   auth.PermissionReleasesRollback,
+		capabilities: []fleet.Capability{fleet.CapabilityReleaseRollback},
+	},
+	{
+		permission:   auth.PermissionGatesApprove,
+		capabilities: []fleet.Capability{fleet.CapabilityGateApprove},
+	},
+	{
+		permission:   auth.PermissionRolloutsControl,
+		capabilities: []fleet.Capability{fleet.CapabilityRolloutHold},
+	},
+	{
+		permission:   auth.PermissionApplicationsPatch,
+		capabilities: []fleet.Capability{fleet.CapabilityResourcePatch},
+	},
+	{
+		permission:   auth.PermissionApplicationsEdit,
+		capabilities: []fleet.Capability{fleet.CapabilityDriftIgnore},
+	},
+}
+
+// buildFleetReadOnlyScope derives project visibility only (omitting per-project
+// write/admin capabilities) for read-only fleet aggregations such as
+// QueryFleetMap, QueryFleetMatrix, ListClusters, GetCluster, and GetDataSources.
+func buildFleetReadOnlyScope(
+	ctx context.Context,
+	reader fleet.Reader,
+	authorizer auth.Authorizer,
+	principal *auth.Principal,
+	namespaces []string,
+) (fleet.QueryScope, error) {
+	if reader == nil {
+		return fleet.QueryScope{}, &fleet.ErrUnavailable{Reason: "fleet reader is not configured"}
+	}
+	projectKeys, err := reader.ProjectKeys(ctx, namespaces)
+	if err != nil {
+		return fleet.QueryScope{}, fmt.Errorf("load fleet project candidates: %w", err)
+	}
+	return buildFleetReadOnlyScopeFromProjects(ctx, authorizer, principal, projectKeys)
+}
+
+func buildFleetReadOnlyScopeFromProjects(
+	ctx context.Context,
+	authorizer auth.Authorizer,
+	principal *auth.Principal,
+	projectKeys []fleet.ProjectKey,
+) (fleet.QueryScope, error) {
+	projectKeys = uniqueFleetProjectKeys(projectKeys)
+
+	if authorizer == nil {
+		return unrestrictedReadOnlyScope(projectKeys), nil
+	}
+	if principal == nil {
+		return fleet.QueryScope{}, fmt.Errorf("authorize fleet project scope: missing principal: %w", auth.ErrUnauthorized)
+	}
+	if scoper, ok := authorizer.(auth.ApplicationScoper); ok {
+		return roleFleetReadOnlyScope(ctx, scoper, principal, projectKeys)
+	}
+
+	candidates := fleetProjectRefs(projectKeys)
+	authorized, err := authorizer.AuthorizedProjects(
+		ctx,
+		principal,
+		auth.ActionRead,
+		auth.ResourceApplications,
+		candidates,
+	)
+	if err != nil {
+		return fleet.QueryScope{}, fmt.Errorf("authorize fleet project scope: %w", err)
+	}
+	authorizedProjects := intersectFleetProjects(projectKeys, authorized)
+	scope := fleet.QueryScope{
+		Projects: make(fleet.ProjectSet, len(authorizedProjects)),
+	}
+	for _, project := range authorizedProjects {
+		scope.Projects[project] = struct{}{}
+	}
+	return scope, nil
+}
+
+func unrestrictedReadOnlyScope(projects []fleet.ProjectKey) fleet.QueryScope {
+	scope := fleet.QueryScope{
+		Projects: make(fleet.ProjectSet, len(projects)),
+	}
+	for _, project := range projects {
+		scope.Projects[project] = struct{}{}
+	}
+	return scope
+}
+
+func roleFleetReadOnlyScope(
+	ctx context.Context,
+	scoper auth.ApplicationScoper,
+	principal *auth.Principal,
+	projects []fleet.ProjectKey,
+) (fleet.QueryScope, error) {
+	scope := fleet.QueryScope{
+		Projects: make(fleet.ProjectSet, len(projects)),
+	}
+	for _, project := range projects {
+		ref := auth.ProjectRef{Namespace: project.Namespace, Name: project.Name}
+		visible, err := scoper.ApplicationScope(ctx, principal, auth.PermissionApplicationsView, ref)
+		if err != nil {
+			return fleet.QueryScope{}, fmt.Errorf("work out visible applications: %w", err)
+		}
+		if visible.Empty() {
+			continue
+		}
+		scope.Projects[project] = struct{}{}
+		if !visible.All {
+			if scope.Limits == nil {
+				scope.Limits = make(map[fleet.ProjectKey]fleet.ApplicationLimit)
+			}
+			scope.Limits[project] = fleet.ApplicationLimit{Visible: visible.Covers}
+		}
+	}
+	return scope, nil
 }
 
 // buildFleetQueryScope derives visibility and capabilities exactly once for a
@@ -103,6 +223,9 @@ func buildFleetQueryScopeFromProjects(
 	if scoper, ok := authorizer.(auth.ApplicationScoper); ok {
 		return roleFleetQueryScope(ctx, scoper, principal, projectKeys)
 	}
+	if projectAuth, ok := authorizer.(*auth.ProjectAuthorizer); ok {
+		return projectAuthorizerFleetQueryScope(ctx, projectAuth, principal, projectKeys)
+	}
 
 	candidates := fleetProjectRefs(projectKeys)
 	authorized, err := authorizer.AuthorizedProjects(
@@ -119,6 +242,49 @@ func buildFleetQueryScopeFromProjects(
 	return authorizedFleetQueryScope(ctx, authorizer, principal, authorizedProjects)
 }
 
+func projectAuthorizerFleetQueryScope(
+	ctx context.Context,
+	authorizer *auth.ProjectAuthorizer,
+	principal *auth.Principal,
+	projectKeys []fleet.ProjectKey,
+) (fleet.QueryScope, error) {
+	accessList, err := authorizer.AuthorizedProjectAccess(ctx, principal, fleetProjectRefs(projectKeys))
+	if err != nil {
+		return fleet.QueryScope{}, fmt.Errorf("authorize fleet project scope: %w", err)
+	}
+	actualSet := make(map[fleet.ProjectKey]struct{}, len(projectKeys))
+	for _, pk := range projectKeys {
+		actualSet[pk] = struct{}{}
+	}
+	scope := fleet.QueryScope{
+		Projects:              make(fleet.ProjectSet, len(accessList)),
+		CapabilitiesByProject: make(map[fleet.ProjectKey]fleet.CapabilitySet, len(accessList)),
+	}
+	for _, entry := range accessList {
+		pk := fleet.ProjectKey{Namespace: entry.Project.Namespace, Name: entry.Project.Name}
+		if _, known := actualSet[pk]; !known {
+			continue
+		}
+		scope.Projects[pk] = struct{}{}
+		if entry.Write {
+			scope.CapabilitiesByProject[pk] = allFleetCapabilities()
+		} else {
+			scope.CapabilitiesByProject[pk] = fleet.CapabilitySet{}
+		}
+	}
+	return scope, nil
+}
+
+func allFleetCapabilities() fleet.CapabilitySet {
+	capabilities := make(fleet.CapabilitySet, 7)
+	for _, grant := range fleetCapabilityGrants {
+		for _, capability := range grant.capabilities {
+			capabilities[capability] = struct{}{}
+		}
+	}
+	return capabilities
+}
+
 // roleFleetQueryScope is the scope of a caller whose access comes from roles,
 // which can cover some applications of a project.
 func roleFleetQueryScope(
@@ -130,41 +296,82 @@ func roleFleetQueryScope(
 	scope := fleet.QueryScope{
 		Projects:              make(fleet.ProjectSet, len(projects)),
 		CapabilitiesByProject: make(map[fleet.ProjectKey]fleet.CapabilitySet, len(projects)),
-		Limits:                map[fleet.ProjectKey]fleet.ApplicationLimit{},
 	}
 	for _, project := range projects {
-		ref := auth.ProjectRef{Namespace: project.Namespace, Name: project.Name}
-		visible, err := scoper.ApplicationScope(ctx, principal, auth.PermissionApplicationsView, ref)
-		if err != nil {
-			return fleet.QueryScope{}, fmt.Errorf("work out visible applications: %w", err)
+		if err := populateRoleProjectScope(ctx, scoper, principal, project, &scope); err != nil {
+			return fleet.QueryScope{}, err
 		}
-		if visible.Empty() {
-			continue
-		}
-		scope.Projects[project] = struct{}{}
-		limit := fleet.ApplicationLimit{Visible: visible.Covers, Capabilities: map[fleet.Capability]func(string) bool{}}
-		whole := fleet.CapabilitySet{}
-		partial := !visible.All
-		for capability, permission := range capabilityPermissions {
-			covered, err := scoper.ApplicationScope(ctx, principal, permission, ref)
-			if err != nil {
-				return fleet.QueryScope{}, fmt.Errorf("work out %s: %w", permission, err)
-			}
-			if covered.Empty() {
-				continue
-			}
-			limit.Capabilities[capability] = covered.Covers
-			whole[capability] = struct{}{}
-			partial = partial || !covered.All
-		}
-		if partial {
-			scope.Limits[project] = limit
-			continue
-		}
-		scope.CapabilitiesByProject[project] = whole
 	}
 	return scope, nil
 }
+
+type roleProjectCapabilityState struct {
+	whole     fleet.CapabilitySet
+	partial   bool
+	limitCaps map[fleet.Capability]func(string) bool
+}
+
+func (st *roleProjectCapabilityState) record(capabilities []fleet.Capability, covered auth.ApplicationScope) {
+	if covered.Empty() {
+		return
+	}
+	if !covered.All && !st.partial {
+		st.partial = true
+		st.limitCaps = make(map[fleet.Capability]func(string) bool, 7)
+		for existing := range st.whole {
+			st.limitCaps[existing] = allApplicationsAllowed
+		}
+	}
+	for _, capability := range capabilities {
+		st.whole[capability] = struct{}{}
+		if st.partial {
+			st.limitCaps[capability] = covered.Covers
+		}
+	}
+}
+
+func populateRoleProjectScope(
+	ctx context.Context,
+	scoper auth.ApplicationScoper,
+	principal *auth.Principal,
+	project fleet.ProjectKey,
+	scope *fleet.QueryScope,
+) error {
+	ref := auth.ProjectRef{Namespace: project.Namespace, Name: project.Name}
+	visible, err := scoper.ApplicationScope(ctx, principal, auth.PermissionApplicationsView, ref)
+	if err != nil {
+		return fmt.Errorf("work out visible applications: %w", err)
+	}
+	if visible.Empty() {
+		return nil
+	}
+	scope.Projects[project] = struct{}{}
+	state := roleProjectCapabilityState{
+		whole:   fleet.CapabilitySet{},
+		partial: !visible.All,
+	}
+	if state.partial {
+		state.limitCaps = make(map[fleet.Capability]func(string) bool, 7)
+	}
+	for _, group := range capabilityPermissionGroups {
+		covered, scopeErr := scoper.ApplicationScope(ctx, principal, group.permission, ref)
+		if scopeErr != nil {
+			return fmt.Errorf("work out %s: %w", group.permission, scopeErr)
+		}
+		state.record(group.capabilities, covered)
+	}
+	if state.partial {
+		if scope.Limits == nil {
+			scope.Limits = make(map[fleet.ProjectKey]fleet.ApplicationLimit)
+		}
+		scope.Limits[project] = fleet.ApplicationLimit{Visible: visible.Covers, Capabilities: state.limitCaps}
+		return nil
+	}
+	scope.CapabilitiesByProject[project] = state.whole
+	return nil
+}
+
+func allApplicationsAllowed(string) bool { return true }
 
 func fleetProjectRefs(projects []fleet.ProjectKey) []auth.ProjectRef {
 	refs := make([]auth.ProjectRef, 0, len(projects))

@@ -402,6 +402,45 @@ func TestProjectAuthorizer_InformerStore_AllocRegression(t *testing.T) {
 	})
 }
 
+func TestProjectAuthorizerAuthorizedProjectAccessParity(t *testing.T) {
+	readOnly := appProject("ns-a", "ro", "alice")
+	readWrite := &corev1alpha1.AppProject{
+		ObjectMeta: metav1.ObjectMeta{Namespace: "ns-a", Name: "rw"},
+		Spec: corev1alpha1.AppProjectSpec{Roles: []corev1alpha1.AppProjectRole{{
+			Subjects: []string{"alice"},
+			Actions:  []string{"read", "write"},
+		}}},
+	}
+	denied := appProject("ns-a", "denied", "bob")
+
+	fakeClient := fake.NewClientBuilder().WithObjects(readOnly, readWrite, denied).Build()
+	candidates := []ProjectRef{
+		{Namespace: "ns-a", Name: "ro"},
+		{Namespace: "ns-a", Name: "rw"},
+		{Namespace: "ns-a", Name: "denied"},
+		{Namespace: "ns-a", Name: "default"},
+	}
+
+	for _, tc := range []struct {
+		name   string
+		reader client.Reader
+	}{
+		{name: "client reader", reader: fakeClient},
+		{name: "informer store", reader: &informerBackedReader{Reader: fakeClient, informer: newStubInformer(t, readOnly, readWrite, denied)}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			authz := NewProjectAuthorizer(tc.reader)
+			got, err := authz.AuthorizedProjectAccess(context.Background(), &Principal{Subject: "alice"}, candidates)
+			require.NoError(t, err)
+			require.Equal(t, []ProjectAccess{
+				{Project: ProjectRef{Namespace: "ns-a", Name: "ro"}, Read: true, Write: false},
+				{Project: ProjectRef{Namespace: "ns-a", Name: "rw"}, Read: true, Write: true},
+				{Project: ProjectRef{Namespace: "ns-a", Name: "default"}, Read: true, Write: true},
+			}, got)
+		})
+	}
+}
+
 func appProject(namespace, name, subject string) *corev1alpha1.AppProject {
 	return &corev1alpha1.AppProject{
 		ObjectMeta: metav1.ObjectMeta{Namespace: namespace, Name: name},

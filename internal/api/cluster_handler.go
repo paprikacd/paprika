@@ -115,11 +115,12 @@ func (s *PaprikaServer) GetCluster(
 	if err != nil {
 		return nil, err
 	}
-	if err = s.authorizeClusterRead(ctx, snapshot, scope, req.Msg.Namespace, req.Msg.Name); err != nil {
+	refs := authorizedClusterReferenceFor(snapshot, scope, types.NamespacedName{Namespace: req.Msg.Namespace, Name: req.Msg.Name})
+	if err = s.authorizeClusterReadWithRef(ctx, req.Msg.Namespace, refs.applications > 0); err != nil {
 		return nil, err
 	}
 
-	cluster := s.clusterDetail(ctx, snapshot, scope, req.Msg.Namespace, req.Msg.Name)
+	cluster := s.clusterDetailWithRef(ctx, snapshot, req.Msg.Namespace, req.Msg.Name, refs)
 	cluster.Capacity = s.clusterCapacity(ctx, req.Msg.Namespace, req.Msg.Name)
 
 	return connect.NewResponse(&paprikav1.GetClusterResponse{
@@ -128,10 +129,6 @@ func (s *PaprikaServer) GetCluster(
 	}), nil
 }
 
-// authorizeClusterRead enforces the same tenancy boundary as ListClusters for a
-// single named Cluster: the caller may read it when an authorized application
-// deploys to it, or when they hold the admin read required for unreferenced
-// clusters.
 func (s *PaprikaServer) authorizeClusterRead(
 	ctx context.Context,
 	snapshot *fleet.Snapshot,
@@ -141,22 +138,27 @@ func (s *PaprikaServer) authorizeClusterRead(
 	if s.authorizer == nil {
 		return nil
 	}
-	references := authorizedClusterReferences(snapshot, scope)
-	if _, referenced := references[types.NamespacedName{Namespace: namespace, Name: name}]; referenced {
+	refs := authorizedClusterReferenceFor(snapshot, scope, types.NamespacedName{Namespace: namespace, Name: name})
+	return s.authorizeClusterReadWithRef(ctx, namespace, refs.applications > 0)
+}
+
+func (s *PaprikaServer) authorizeClusterReadWithRef(
+	ctx context.Context,
+	namespace string,
+	referenced bool,
+) error {
+	if s.authorizer == nil || referenced {
 		return nil
 	}
 	ns := namespace
 	return s.authorizeUnreferencedClusters(ctx, &ns, true)
 }
 
-// clusterDetail projects one named cluster, falling back to the degraded shell
-// when there is no Cluster object to project — an inventory this server cannot
-// read is reported as an inventory it has nothing to say about.
-func (s *PaprikaServer) clusterDetail(
+func (s *PaprikaServer) clusterDetailWithRef(
 	ctx context.Context,
 	snapshot *fleet.Snapshot,
-	scope fleet.QueryScope,
 	namespace, name string,
+	refs clusterReferences,
 ) *paprikav1.Cluster {
 	if s.client == nil {
 		return notConfiguredCluster(namespace, name)
@@ -168,9 +170,7 @@ func (s *PaprikaServer) clusterDetail(
 	}
 
 	key := types.NamespacedName{Namespace: namespace, Name: name}
-	references := authorizedClusterReferences(snapshot, scope)
-
-	return clusterMessage(&cluster, snapshot.Clusters[key], references[key])
+	return clusterMessage(&cluster, snapshot.Clusters[key], refs)
 }
 
 // notConfiguredCluster is the honest empty form of one cluster: the identity

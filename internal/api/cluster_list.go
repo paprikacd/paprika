@@ -126,6 +126,33 @@ func authorizedClusterReferences(
 	return references
 }
 
+// authorizedClusterReferenceFor counts authorized applications and targets for
+// a single cluster key without scanning every cluster posting in the snapshot.
+func authorizedClusterReferenceFor(
+	snapshot *fleet.Snapshot,
+	scope fleet.QueryScope,
+	key fleet.ClusterKey,
+) clusterReferences {
+	ids := snapshot.ByCluster[key]
+	if len(ids) == 0 {
+		return clusterReferences{}
+	}
+	var counted clusterReferences
+	for id := range ids {
+		summary, known := snapshot.Applications[id]
+		if !known || !scope.Authorizes(summary.Project, id.Name) {
+			continue
+		}
+		counted.applications++
+		for i := range summary.Targets {
+			if summary.Targets[i].Cluster == key {
+				counted.targets++
+			}
+		}
+	}
+	return counted
+}
+
 // clusterMessages projects one page of clusters, pairing each with the fleet
 // summary and reference counts held under its own identity.
 func clusterMessages(
