@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"sync"
 )
 
 // starterFiles holds the first-party starter dashboards. Each file is a complete
@@ -152,24 +153,59 @@ func starterDocument(id string) json.RawMessage {
 	return starter.Document
 }
 
+var (
+	starterSummariesOnce sync.Once
+	starterSummariesBody []byte
+	starterSummariesETag string
+	starterSummariesErr  error
+)
+
+func cachedStarterSummaries() (body []byte, tag string, err error) {
+	starterSummariesOnce.Do(func() {
+		starters, loadErr := Starters()
+		if loadErr != nil {
+			starterSummariesErr = loadErr
+			return
+		}
+		summaries := make([]StarterSummary, 0, len(starters))
+		for _, starter := range starters {
+			summary, sumErr := summarizeStarter(starter)
+			if sumErr != nil {
+				starterSummariesErr = sumErr
+				return
+			}
+			summaries = append(summaries, summary)
+		}
+		encoded, marshalErr := json.Marshal(map[string]any{"starters": summaries})
+		if marshalErr != nil {
+			starterSummariesErr = marshalErr
+			return
+		}
+		starterSummariesBody = encoded
+		starterSummariesETag = etag(encoded)
+	})
+	return starterSummariesBody, starterSummariesETag, starterSummariesErr
+}
+
 // listStarters serves GET /api/starters. Starters are read-only first-party
 // documents, so reading them needs the same authentication as reading dashboards.
 func (s *Server) listStarters(w http.ResponseWriter, r *http.Request) {
-	starters, err := Starters()
+	body, etag, err := cachedStarterSummaries()
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "starters are unavailable")
 		return
 	}
-	summaries := make([]StarterSummary, 0, len(starters))
-	for _, starter := range starters {
-		summary, err := summarizeStarter(starter)
-		if err != nil {
-			writeError(w, http.StatusInternalServerError, "starters are unavailable")
-			return
-		}
-		summaries = append(summaries, summary)
+	if matchesReadETag(r.Header.Get("If-None-Match"), etag) {
+		writeNotModified(w, etag)
+		return
 	}
-	writeCollectionJSON(w, r, map[string]any{"starters": summaries})
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("ETag", etag)
+	w.WriteHeader(http.StatusOK)
+	// #nosec G705 -- json.Marshal escapes HTML and serves embedded first-party starter summaries.
+	if _, err := w.Write(body); err != nil {
+		return
+	}
 }
 
 // getStarter serves GET /api/starters/{id} as a portable bundle. The bundle is a

@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"crypto/subtle"
@@ -43,10 +44,11 @@ type authResult struct {
 
 // BasicAuthenticator implements HTTP Basic authentication.
 type BasicAuthenticator struct {
-	username string
-	hash     string
+	username      string
+	usernameBytes []byte
+	hash          string
 
-	mu    sync.Mutex
+	mu    sync.RWMutex
 	cache map[[32]byte]authResult
 	group singleflight.Group
 }
@@ -61,9 +63,10 @@ func NewBasicAuthenticator(cfg BasicAuthConfig) (*BasicAuthenticator, error) {
 	}
 
 	return &BasicAuthenticator{
-		username: cfg.Username,
-		hash:     cfg.PasswordHash,
-		cache:    make(map[[32]byte]authResult),
+		username:      cfg.Username,
+		usernameBytes: []byte(cfg.Username),
+		hash:          cfg.PasswordHash,
+		cache:         make(map[[32]byte]authResult),
 	}, nil
 }
 
@@ -79,30 +82,28 @@ func (b *BasicAuthenticator) Authenticate(ctx context.Context) (*Principal, erro
 		return nil, ErrUnauthenticated
 	}
 
-	parts := strings.SplitN(auth, " ", 2)
-	if len(parts) != 2 || !strings.EqualFold(parts[0], "Basic") {
+	scheme, encoded, ok := strings.Cut(auth, " ")
+	if !ok || !strings.EqualFold(scheme, "Basic") {
 		return nil, fmt.Errorf("invalid authorization header: %w", ErrUnauthenticated)
 	}
 
-	decoded, err := base64.StdEncoding.DecodeString(parts[1])
+	var stackBuf [256]byte
+	decoded, err := decodeBasicCredentials(encoded, &stackBuf)
 	if err != nil {
 		return nil, errors.Join(fmt.Errorf("invalid base64: %w", err), ErrUnauthenticated)
 	}
 
-	creds := strings.SplitN(string(decoded), ":", 2)
-	if len(creds) != 2 {
+	usernameBytes, passwordBytes, ok := bytes.Cut(decoded, []byte(":"))
+	if !ok {
 		return nil, fmt.Errorf("invalid credentials format: %w", ErrUnauthenticated)
 	}
 
-	username := creds[0]
-	password := creds[1]
-
-	if subtle.ConstantTimeCompare([]byte(username), []byte(b.username)) != 1 {
+	if subtle.ConstantTimeCompare(usernameBytes, b.usernameBytes) != 1 {
 		return nil, ErrUnauthenticated
 	}
 
 	key := sha256.Sum256(decoded)
-	if !b.verifyCredential(key, password) {
+	if !b.verifyCredential(key, passwordBytes) {
 		return nil, ErrUnauthenticated
 	}
 
@@ -113,12 +114,12 @@ func (b *BasicAuthenticator) Authenticate(ctx context.Context) (*Principal, erro
 // result serves repeat requests; on a miss, singleflight shares one bcrypt
 // verification across concurrent requests carrying the same credential, and
 // the outcome is stored for basicAuthCacheTTL.
-func (b *BasicAuthenticator) verifyCredential(key [32]byte, password string) bool {
+func (b *BasicAuthenticator) verifyCredential(key [32]byte, password []byte) bool {
 	if ok, hit := b.lookup(key); hit {
 		return ok
 	}
 	v, err, _ := b.group.Do(string(key[:]), func() (interface{}, error) {
-		ok := bcrypt.CompareHashAndPassword([]byte(b.hash), []byte(password)) == nil
+		ok := bcrypt.CompareHashAndPassword([]byte(b.hash), password) == nil
 		b.store(key, ok)
 		return ok, nil
 	})
@@ -144,14 +145,18 @@ func (b *BasicAuthenticator) principal() *Principal {
 // lookup returns a cached verification result if one exists and has not
 // expired.
 func (b *BasicAuthenticator) lookup(key [32]byte) (ok, hit bool) {
-	b.mu.Lock()
-	defer b.mu.Unlock()
+	b.mu.RLock()
 	e, hit := b.cache[key]
+	b.mu.RUnlock()
 	if !hit {
 		return false, false
 	}
 	if time.Now().After(e.expires) {
-		delete(b.cache, key)
+		b.mu.Lock()
+		if cur, exists := b.cache[key]; exists && time.Now().After(cur.expires) {
+			delete(b.cache, key)
+		}
+		b.mu.Unlock()
 		return false, false
 	}
 	return e.ok, true
@@ -178,4 +183,21 @@ func (b *BasicAuthenticator) store(key [32]byte, ok bool) {
 		}
 	}
 	b.cache[key] = authResult{ok: ok, expires: time.Now().Add(basicAuthCacheTTL)}
+}
+
+// decodeBasicCredentials decodes a Basic auth base64 payload into the caller's
+// stack buffer when it fits, avoiding a per-request heap allocation on the hot path.
+func decodeBasicCredentials(encoded string, dst *[256]byte) ([]byte, error) {
+	if base64.StdEncoding.DecodedLen(len(encoded)) <= len(dst) {
+		n, err := base64.StdEncoding.Decode(dst[:], []byte(encoded))
+		if err != nil {
+			return nil, fmt.Errorf("decode basic credentials: %w", err)
+		}
+		return dst[:n], nil
+	}
+	decoded, err := base64.StdEncoding.DecodeString(encoded)
+	if err != nil {
+		return nil, fmt.Errorf("decode basic credentials: %w", err)
+	}
+	return decoded, nil
 }

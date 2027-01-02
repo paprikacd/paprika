@@ -58,7 +58,7 @@ type SelfSignedAuthenticator struct {
 	// the per-request unmarshal + claims-map build dominated request allocs
 	// under MCP load. Tokens are bearer secrets, so the map key is a SHA-256
 	// digest, not the raw token.
-	mu    sync.Mutex
+	mu    sync.RWMutex
 	cache map[[32]byte]cachedPrincipal
 }
 
@@ -167,19 +167,19 @@ func bearerToken(req HTTPRequest) (string, error) {
 	if auth == "" {
 		return "", ErrUnauthenticated
 	}
-	parts := strings.SplitN(auth, " ", 2)
-	if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") {
+	scheme, token, ok := strings.Cut(auth, " ")
+	if !ok || !strings.EqualFold(scheme, "Bearer") {
 		return "", fmt.Errorf("invalid authorization header: %w", ErrUnauthenticated)
 	}
-	return parts[1], nil
+	return token, nil
 }
 
 // cachedPrincipal returns a verified principal for a previously-seen token
 // or nil when the entry is absent or past the token's own expiry.
 func (s *SelfSignedAuthenticator) cachedPrincipal(key [32]byte) *Principal {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	s.mu.RLock()
 	entry, ok := s.cache[key]
+	s.mu.RUnlock()
 	if !ok || entry.exp <= time.Now().Unix() {
 		return nil
 	}

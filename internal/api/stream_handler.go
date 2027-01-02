@@ -178,13 +178,14 @@ func (s *StreamServer) GetStreamSnapshot(
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
 
+	viewer := s.newStreamViewer()
 	return connect.NewResponse(&streamv1.GetStreamSnapshotResponse{
 		CurrentSequence: snap.CurrentSeq,
 		OldestSequence:  snap.OldestSeq,
-		Horizon:         s.filterHorizonStatsToProto(ctx, &snap.Stats),
-		FocusTargets:    s.filterFocusTargetsToProto(ctx, snap.FocusTargets),
-		Anomalies:       s.filterAnomaliesToProto(ctx, snap.Anomalies),
-		Records:         s.filterRecordsToProto(ctx, snap.Records),
+		Horizon:         s.filterHorizonStatsWithViewer(ctx, viewer, &snap.Stats),
+		FocusTargets:    s.filterFocusTargetsWithViewer(ctx, viewer, snap.FocusTargets),
+		Anomalies:       s.filterAnomaliesWithViewer(ctx, viewer, snap.Anomalies),
+		Records:         s.filterRecordsWithViewer(ctx, viewer, snap.Records),
 		SavedQuery:      streamSavedQueryToProto(savedQuery),
 	}), nil
 }
@@ -211,9 +212,10 @@ func (s *StreamServer) SetStreamFocus(
 		msg.GetPinned(),
 		hotWindow,
 	)
+	viewer := s.newStreamViewer()
 	return connect.NewResponse(&streamv1.SetStreamFocusResponse{
-		Horizon:      s.filterHorizonStatsToProto(ctx, &stats),
-		FocusTargets: s.filterFocusTargetsToProto(ctx, targets),
+		Horizon:      s.filterHorizonStatsWithViewer(ctx, viewer, &stats),
+		FocusTargets: s.filterFocusTargetsWithViewer(ctx, viewer, targets),
 	}), nil
 }
 
@@ -264,9 +266,10 @@ func (s *StreamServer) ListIncidentCapsules(
 	caps := eng.FlightRecorder().List(&filter, limit)
 	contagions := eng.Contagion().Active()
 	recStats := eng.FlightRecorder().Stats()
+	viewer := s.newStreamViewer()
 	return connect.NewResponse(&streamv1.ListIncidentCapsulesResponse{
-		Capsules:   s.filterCapsulesToProto(ctx, caps),
-		Contagions: s.filterContagionsToProto(ctx, contagions),
+		Capsules:   s.filterCapsulesWithViewer(ctx, viewer, caps),
+		Contagions: s.filterContagionsWithViewer(ctx, viewer, contagions),
 		Stats:      streamFlightRecorderStatsToProto(&recStats),
 	}), nil
 }
@@ -387,9 +390,10 @@ func (s *StreamServer) GetRolloutGuardian(
 	_ *connect.Request[streamv1.GetRolloutGuardianRequest],
 ) (*connect.Response[streamv1.GetRolloutGuardianResponse], error) {
 	eng := s.ensureStreamEngine()
+	viewer := s.newStreamViewer()
 	return connect.NewResponse(&streamv1.GetRolloutGuardianResponse{
-		RolloutGuards: s.filterRolloutGuardsToProto(ctx, eng.RolloutGuardian().Active()),
-		WaveBreakers:  s.filterWaveBreakersToProto(ctx, eng.WaveBreakers().List()),
+		RolloutGuards: s.filterRolloutGuardsWithViewer(ctx, viewer, eng.RolloutGuardian().Active()),
+		WaveBreakers:  s.filterWaveBreakersWithViewer(ctx, viewer, eng.WaveBreakers().List()),
 	}), nil
 }
 
@@ -799,9 +803,10 @@ func (s *StreamServer) TailStream(
 		}
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
+	viewer := s.newStreamViewer()
 	return connect.NewResponse(&streamv1.TailStreamResponse{
-		Records:        s.filterRecordsToProto(ctx, tailRes.Records),
-		Anomalies:      s.filterAnomaliesToProto(ctx, tailRes.Anomalies),
+		Records:        s.filterRecordsWithViewer(ctx, viewer, tailRes.Records),
+		Anomalies:      s.filterAnomaliesWithViewer(ctx, viewer, tailRes.Anomalies),
 		NextSequence:   tailRes.NextSequence,
 		OldestSequence: tailRes.OldestSequence,
 		ResyncRequired: tailRes.ResyncRequired,
@@ -809,7 +814,7 @@ func (s *StreamServer) TailStream(
 		DroppedCount:   tailRes.DroppedCount,
 		SavedQuery:     streamSavedQueryToProto(tailRes.SavedQuery),
 		EffectiveQuery: tailRes.EffectiveQuery,
-		Horizon:        s.filterHorizonStatsToProto(ctx, &tailRes.HorizonStats),
+		Horizon:        s.filterHorizonStatsWithViewer(ctx, viewer, &tailRes.HorizonStats),
 	}), nil
 }
 
@@ -1102,7 +1107,7 @@ func (s *StreamServer) stepWatchStream(
 		if !ok {
 			return true, flush()
 		}
-		return flushAndRun(flush, func() error { return s.maybeSendAnomaly(ctx, &anom, sink) })
+		return flushAndRun(flush, func() error { return s.maybeSendAnomaly(ctx, viewer, authEpoch, &anom, sink) })
 	case rec, ok := <-sub.Records:
 		if !ok {
 			return true, flush()
@@ -1147,22 +1152,23 @@ func (s *StreamServer) sendStreamHandshakeAndReplay(
 	recStats := eng.FlightRecorder().Stats()
 	contagions := eng.Contagion().Active()
 	capsules := eng.FlightRecorder().List(nil, 24)
+	viewer := s.newStreamViewer()
 	if err := sink.Send(&streamv1.WatchStreamResponse{
 		Payload: &streamv1.WatchStreamResponse_Handshake{
 			Handshake: &streamv1.StreamHandshake{
 				CurrentSequence:   sub.CurrentSeq,
 				OldestSequence:    sub.OldestSeq,
 				ResyncRequired:    sub.ResyncRequired,
-				Horizon:           s.filterHorizonStatsToProto(ctx, &sub.HorizonStats),
-				FocusTargets:      s.filterFocusTargetsToProto(ctx, sub.FocusTargets),
-				Anomalies:         s.filterAnomaliesToProto(ctx, sub.ActiveAnom),
-				SnapshotRecords:   s.filterRecordsToProto(ctx, sub.Snapshot),
+				Horizon:           s.filterHorizonStatsWithViewer(ctx, viewer, &sub.HorizonStats),
+				FocusTargets:      s.filterFocusTargetsWithViewer(ctx, viewer, sub.FocusTargets),
+				Anomalies:         s.filterAnomaliesWithViewer(ctx, viewer, sub.ActiveAnom),
+				SnapshotRecords:   s.filterRecordsWithViewer(ctx, viewer, sub.Snapshot),
 				RecorderStats:     streamFlightRecorderStatsToProto(&recStats),
-				Contagions:        s.filterContagionsToProto(ctx, contagions),
-				Capsules:          s.filterCapsulesToProto(ctx, capsules),
-				RolloutGuards:     s.filterRolloutGuardsToProto(ctx, eng.RolloutGuardian().Active()),
-				WaveBreakers:      s.filterWaveBreakersToProto(ctx, eng.WaveBreakers().List()),
-				RecordingTriggers: s.filterRecordingTriggersToProto(ctx, eng.RecordingTriggers().List()),
+				Contagions:        s.filterContagionsWithViewer(ctx, viewer, contagions),
+				Capsules:          s.filterCapsulesWithViewer(ctx, viewer, capsules),
+				RolloutGuards:     s.filterRolloutGuardsWithViewer(ctx, viewer, eng.RolloutGuardian().Active()),
+				WaveBreakers:      s.filterWaveBreakersWithViewer(ctx, viewer, eng.WaveBreakers().List()),
+				RecordingTriggers: s.filterRecordingTriggersWithViewer(ctx, viewer, eng.RecordingTriggers().List()),
 				SavedQueries:      s.filterSavedQueriesToProto(ctx, eng.SavedQueries().List()),
 			},
 		},
@@ -1174,7 +1180,7 @@ func (s *StreamServer) sendStreamHandshakeAndReplay(
 	if len(sub.Replayed) == 0 {
 		return lastSeq, nil
 	}
-	replayed := s.filterRecordsToProto(ctx, sub.Replayed)
+	replayed := s.filterRecordsWithViewer(ctx, viewer, sub.Replayed)
 	if len(replayed) == 0 {
 		return lastSeq, nil
 	}
@@ -1222,17 +1228,18 @@ func (s *StreamServer) sendFocusTelemetry(
 	recStats := eng.FlightRecorder().Stats()
 	contagions := eng.Contagion().Active()
 	capsules := eng.FlightRecorder().List(nil, 24)
+	viewer := s.newStreamViewer()
 	if err := sink.Send(&streamv1.WatchStreamResponse{
 		Payload: &streamv1.WatchStreamResponse_Telemetry{
 			Telemetry: &streamv1.FocusTelemetryUpdate{
-				Horizon:           s.filterHorizonStatsToProto(ctx, &stats),
-				FocusTargets:      s.filterFocusTargetsToProto(ctx, targets),
+				Horizon:           s.filterHorizonStatsWithViewer(ctx, viewer, &stats),
+				FocusTargets:      s.filterFocusTargetsWithViewer(ctx, viewer, targets),
 				RecorderStats:     streamFlightRecorderStatsToProto(&recStats),
-				Contagions:        s.filterContagionsToProto(ctx, contagions),
-				Capsules:          s.filterCapsulesToProto(ctx, capsules),
-				RolloutGuards:     s.filterRolloutGuardsToProto(ctx, eng.RolloutGuardian().Active()),
-				WaveBreakers:      s.filterWaveBreakersToProto(ctx, eng.WaveBreakers().List()),
-				RecordingTriggers: s.filterRecordingTriggersToProto(ctx, eng.RecordingTriggers().List()),
+				Contagions:        s.filterContagionsWithViewer(ctx, viewer, contagions),
+				Capsules:          s.filterCapsulesWithViewer(ctx, viewer, capsules),
+				RolloutGuards:     s.filterRolloutGuardsWithViewer(ctx, viewer, eng.RolloutGuardian().Active()),
+				WaveBreakers:      s.filterWaveBreakersWithViewer(ctx, viewer, eng.WaveBreakers().List()),
+				RecordingTriggers: s.filterRecordingTriggersWithViewer(ctx, viewer, eng.RecordingTriggers().List()),
 				SavedQueries:      s.filterSavedQueriesToProto(ctx, eng.SavedQueries().List()),
 			},
 		},
@@ -1242,14 +1249,14 @@ func (s *StreamServer) sendFocusTelemetry(
 	return nil
 }
 
-func (s *StreamServer) filterHorizonStatsToProto(ctx context.Context, stats *stream.HorizonStats) *streamv1.HorizonStats {
+func (s *StreamServer) filterHorizonStatsWithViewer(ctx context.Context, viewer *streamViewer, stats *stream.HorizonStats) *streamv1.HorizonStats {
 	protoStats := streamHorizonStatsToProto(stats)
 	if s.authorizer == nil || len(protoStats.GetObservedNamespaces()) == 0 {
 		return protoStats
 	}
 	allowed := make([]string, 0, len(protoStats.GetObservedNamespaces()))
 	for _, ns := range protoStats.GetObservedNamespaces() {
-		if s.canSeeStreamNamespace(ctx, ns) {
+		if viewer.canSee(ctx, ns, "") {
 			allowed = append(allowed, ns)
 		}
 	}
@@ -1257,8 +1264,8 @@ func (s *StreamServer) filterHorizonStatsToProto(ctx context.Context, stats *str
 	return protoStats
 }
 
-func (s *StreamServer) maybeSendAnomaly(ctx context.Context, ev *stream.AnomalyEvent, sink streamResponseSink) error {
-	if !s.newStreamViewer().canSee(ctx, ev.Entity.Namespace, ev.Entity.Application) {
+func (s *StreamServer) maybeSendAnomaly(ctx context.Context, viewer *watchViewer, authEpoch *atomic.Uint64, ev *stream.AnomalyEvent, sink streamResponseSink) error {
+	if !viewer.canSee(ctx, authEpoch, &ev.Entity) {
 		return nil
 	}
 	if err := sink.Send(&streamv1.WatchStreamResponse{
@@ -1274,8 +1281,11 @@ func (s *StreamServer) maybeSendAnomaly(ctx context.Context, ev *stream.AnomalyE
 }
 
 func (s *StreamServer) filterRecordsToProto(ctx context.Context, records []stream.Record) []*streamv1.StreamRecord {
+	return s.filterRecordsWithViewer(ctx, s.newStreamViewer(), records)
+}
+
+func (s *StreamServer) filterRecordsWithViewer(ctx context.Context, viewer *streamViewer, records []stream.Record) []*streamv1.StreamRecord {
 	out := make([]*streamv1.StreamRecord, 0, len(records))
-	viewer := s.newStreamViewer()
 	for i := range records {
 		if viewer.canSee(ctx, records[i].Entity.Namespace, records[i].Entity.Application) {
 			out = append(out, streamRecordToProto(&records[i]))
@@ -1284,9 +1294,8 @@ func (s *StreamServer) filterRecordsToProto(ctx context.Context, records []strea
 	return out
 }
 
-func (s *StreamServer) filterAnomaliesToProto(ctx context.Context, anomalies []stream.AnomalyEvent) []*streamv1.AnomalyEvent {
+func (s *StreamServer) filterAnomaliesWithViewer(ctx context.Context, viewer *streamViewer, anomalies []stream.AnomalyEvent) []*streamv1.AnomalyEvent {
 	out := make([]*streamv1.AnomalyEvent, 0, len(anomalies))
-	viewer := s.newStreamViewer()
 	for i := range anomalies {
 		if viewer.canSee(ctx, anomalies[i].Entity.Namespace, anomalies[i].Entity.Application) {
 			out = append(out, streamAnomalyToProto(&anomalies[i]))
@@ -1295,9 +1304,8 @@ func (s *StreamServer) filterAnomaliesToProto(ctx context.Context, anomalies []s
 	return out
 }
 
-func (s *StreamServer) filterFocusTargetsToProto(ctx context.Context, targets []stream.FocusTarget) []*streamv1.FocusTarget {
+func (s *StreamServer) filterFocusTargetsWithViewer(ctx context.Context, viewer *streamViewer, targets []stream.FocusTarget) []*streamv1.FocusTarget {
 	out := make([]*streamv1.FocusTarget, 0, len(targets))
-	viewer := s.newStreamViewer()
 	for i := range targets {
 		if viewer.canSee(ctx, targets[i].Namespace, targets[i].Application) {
 			out = append(out, streamFocusTargetToProto(&targets[i]))
@@ -1306,9 +1314,8 @@ func (s *StreamServer) filterFocusTargetsToProto(ctx context.Context, targets []
 	return out
 }
 
-func (s *StreamServer) filterCapsulesToProto(ctx context.Context, capsules []stream.IncidentCapsuleSummary) []*streamv1.IncidentCapsuleSummary {
+func (s *StreamServer) filterCapsulesWithViewer(ctx context.Context, viewer *streamViewer, capsules []stream.IncidentCapsuleSummary) []*streamv1.IncidentCapsuleSummary {
 	out := make([]*streamv1.IncidentCapsuleSummary, 0, len(capsules))
-	viewer := s.newStreamViewer()
 	for i := range capsules {
 		if viewer.canSee(ctx, capsules[i].Entity.Namespace, capsules[i].Entity.Application) {
 			out = append(out, streamCapsuleSummaryToProto(&capsules[i]))
@@ -1320,8 +1327,11 @@ func (s *StreamServer) filterCapsulesToProto(ctx context.Context, capsules []str
 // filterContagionsToProto leaves out the clusters, namespaces and applications
 // of an alert the caller can't see, and an alert with nothing left.
 func (s *StreamServer) filterContagionsToProto(ctx context.Context, alerts []stream.ContagionAlert) []*streamv1.ContagionAlert {
+	return s.filterContagionsWithViewer(ctx, s.newStreamViewer(), alerts)
+}
+
+func (s *StreamServer) filterContagionsWithViewer(ctx context.Context, viewer *streamViewer, alerts []stream.ContagionAlert) []*streamv1.ContagionAlert {
 	out := make([]*streamv1.ContagionAlert, 0, len(alerts))
-	viewer := s.newStreamViewer()
 	for i := range alerts {
 		a := alerts[i].Clone()
 		if s.authorizer != nil {
@@ -1342,9 +1352,8 @@ func (s *StreamServer) filterContagionsToProto(ctx context.Context, alerts []str
 	return out
 }
 
-func (s *StreamServer) filterRolloutGuardsToProto(ctx context.Context, guards []stream.RolloutGuardStatus) []*streamv1.RolloutGuardStatus {
+func (s *StreamServer) filterRolloutGuardsWithViewer(ctx context.Context, viewer *streamViewer, guards []stream.RolloutGuardStatus) []*streamv1.RolloutGuardStatus {
 	out := make([]*streamv1.RolloutGuardStatus, 0, len(guards))
-	viewer := s.newStreamViewer()
 	for i := range guards {
 		if viewer.canSee(ctx, guards[i].Namespace, guards[i].Application) {
 			out = append(out, streamRolloutGuardToProto(&guards[i]))
@@ -1353,9 +1362,8 @@ func (s *StreamServer) filterRolloutGuardsToProto(ctx context.Context, guards []
 	return out
 }
 
-func (s *StreamServer) filterWaveBreakersToProto(ctx context.Context, breakers []stream.WaveBreaker) []*streamv1.WaveBreaker {
+func (s *StreamServer) filterWaveBreakersWithViewer(ctx context.Context, viewer *streamViewer, breakers []stream.WaveBreaker) []*streamv1.WaveBreaker {
 	out := make([]*streamv1.WaveBreaker, 0, len(breakers))
-	viewer := s.newStreamViewer()
 	for i := range breakers {
 		if viewer.canSee(ctx, breakers[i].Namespace, breakers[i].Application) {
 			out = append(out, streamWaveBreakerToProto(&breakers[i]))
@@ -1364,9 +1372,8 @@ func (s *StreamServer) filterWaveBreakersToProto(ctx context.Context, breakers [
 	return out
 }
 
-func (s *StreamServer) filterRecordingTriggersToProto(ctx context.Context, triggers []stream.RecordingTriggerRule) []*streamv1.RecordingTriggerRule {
+func (s *StreamServer) filterRecordingTriggersWithViewer(ctx context.Context, viewer *streamViewer, triggers []stream.RecordingTriggerRule) []*streamv1.RecordingTriggerRule {
 	out := make([]*streamv1.RecordingTriggerRule, 0, len(triggers))
-	viewer := s.newStreamViewer()
 	for i := range triggers {
 		if viewer.canSee(ctx, triggers[i].Namespace, triggers[i].Application) {
 			out = append(out, streamRecordingTriggerToProto(&triggers[i]))

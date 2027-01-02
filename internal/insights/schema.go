@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"sync"
 
 	insightsschema "github.com/benebsworth/paprika/docs/design/insights"
 	"github.com/benebsworth/paprika/internal/insights/guidance"
@@ -55,9 +56,38 @@ const schemaSLOSummaryExample = `{"id":"service-slo","title":"30-day availabilit
 const schemaScatterQuadrantExample = `{"id":"latency-outliers","title":"Latency vs error outliers","type":"plugin","pluginId":"scatter-quadrant","dataKind":"records","providerId":"records-provider-id","query":"{\"sql\":\"SELECT service, p99_ms, error_pct, rps, project FROM reporting.latency_outliers\"}","unit":"","config":{"label":"service","x":"p99_ms","y":"error_pct","size":"rps","group":"project","xSplit":200,"ySplit":2,"quadrantLabels":["Fast + Failing","Critical Outliers","Healthy","Slow + Stable"]},"layout":{"x":0,"y":10,"w":6,"h":4}}`
 const schemaLockTreeExample = `{"id":"db-lock-tree","title":"Database lock contention","type":"plugin","pluginId":"lock-tree","dataKind":"records","providerId":"records-provider-id","query":"{\"sql\":\"SELECT id, parent, label, mode, value, detail, table, status FROM reporting.lock_contention\"}","unit":"ms","config":{"id":"id","parent":"parent","label":"label","mode":"mode","value":"value","detail":"detail","table":"table","status":"status","valueLabel":"wait"},"layout":{"x":6,"y":10,"w":6,"h":4}}`
 
+type cachedSchemaBody struct {
+	body []byte
+	etag string
+}
+
+var authoringSchemaCache sync.Map
+
+func loadCachedAuthoringSchema(kind string) (cachedSchemaBody, error) {
+	if cached, ok := authoringSchemaCache.Load(kind); ok {
+		if entry, valid := cached.(cachedSchemaBody); valid {
+			return entry, nil
+		}
+	}
+	schema, err := insightsschema.Document(kind)
+	if err != nil {
+		return cachedSchemaBody{}, fmt.Errorf("load authoring schema %q: %w", kind, err)
+	}
+	encoded, err := authoringSchemaBody(kind, schema)
+	if err != nil || len(encoded) > maxSchemaResponseBytes {
+		return cachedSchemaBody{}, errors.New("authoring schema exceeds its response limit")
+	}
+	entry := cachedSchemaBody{
+		body: encoded,
+		etag: etag(encoded),
+	}
+	authoringSchemaCache.Store(kind, entry)
+	return entry, nil
+}
+
 func (s *Server) getAuthoringSchema(w http.ResponseWriter, r *http.Request) {
 	kind := r.PathValue("kind")
-	schema, err := insightsschema.Document(kind)
+	entry, err := loadCachedAuthoringSchema(kind)
 	if errors.Is(err, insightsschema.ErrUnknownKind) {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
@@ -66,15 +96,15 @@ func (s *Server) getAuthoringSchema(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "authoring schema is unavailable")
 		return
 	}
-	encoded, err := authoringSchemaBody(kind, schema)
-	if err != nil || len(encoded) > maxSchemaResponseBytes {
-		writeError(w, http.StatusInternalServerError, "authoring schema exceeds its response limit")
+	if matchesReadETag(r.Header.Get("If-None-Match"), entry.etag) {
+		writeNotModified(w, entry.etag)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("ETag", entry.etag)
 	w.WriteHeader(http.StatusOK)
 	// #nosec G705 -- json.Marshal escapes HTML and the content type is application/json; kind is one of four fixed names.
-	if _, err := w.Write(encoded); err != nil {
+	if _, err := w.Write(entry.body); err != nil {
 		return // A disconnected client cannot receive a replacement response.
 	}
 }
