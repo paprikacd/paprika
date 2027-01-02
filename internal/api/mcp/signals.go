@@ -282,21 +282,25 @@ func (s *Server) mintSignalsCredential(p *auth.Principal) (string, error) {
 			held = append(held, scope)
 		}
 	}
-	token, err := auth.IssueTokenWithOptions(auth.TokenOptions{
-		Subject:       p.Subject,
-		Email:         p.Email,
-		EmailVerified: p.EmailVerified,
-		Name:          p.Name,
-		Groups:        append([]string{}, p.Groups...),
-		Agent:         cmp.Or(p.Agent, unnamedAgent),
-		Audience:      ObservabilityTokenAudience,
-		Issuer:        s.publicURL,
-		Scope:         scopesToString(held),
-		TTL:           consoleCredentialTTL,
-		Secret:        s.secret,
+	scopeStr := scopesToString(held)
+	key := hashInternalCredentialKey(s.secret, ObservabilityTokenAudience, s.publicURL, scopeStr, p)
+	return s.credCache.getOrMint(key, func() (string, error) {
+		token, err := auth.IssueTokenWithOptions(auth.TokenOptions{
+			Subject:       p.Subject,
+			Email:         p.Email,
+			EmailVerified: p.EmailVerified,
+			Name:          p.Name,
+			Groups:        append([]string{}, p.Groups...),
+			Agent:         cmp.Or(p.Agent, unnamedAgent),
+			Audience:      ObservabilityTokenAudience,
+			Issuer:        s.publicURL,
+			Scope:         scopeStr,
+			TTL:           consoleCredentialTTL,
+			Secret:        s.secret,
+		})
+		if err != nil {
+			return "", fmt.Errorf("mcp: mint signals credential: %w", err)
+		}
+		return token, nil
 	})
-	if err != nil {
-		return "", fmt.Errorf("mcp: mint signals credential: %w", err)
-	}
-	return token, nil
 }

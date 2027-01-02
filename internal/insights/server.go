@@ -64,8 +64,9 @@ type Server struct {
 	ownership *ownershipStore
 	observe   *observeGateway
 	// Serialize persistent mutations across stores so reference checks and the
-	// corresponding deletion/type change observe a consistent snapshot.
-	mutations           sync.Mutex
+	// corresponding deletion/type change observe a consistent snapshot; read-only
+	// dashboard snapshots take RLock so concurrent queries do not serialize.
+	mutations           sync.RWMutex
 	tokenHash           [32]byte
 	eventsWebhookSecret string
 	insecureDev         bool
@@ -127,6 +128,8 @@ type Server struct {
 	capacityRejections metric.Int64Counter
 	// bootTag is random for each process, so a collection tag from before a restart never matches a list served after it.
 	bootTag string
+	// collectionCache caches encoded dashboard and saved-query list responses keyed by their exact generation-stamped ETag.
+	collectionCache collectionBodyCache
 	// results is the shared result cache, nil when it is disabled. resultMetrics records its evictions and size.
 	results       *resultCache
 	resultMetrics *otelResultCacheMetrics

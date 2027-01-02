@@ -34,26 +34,39 @@ func (s *Server) listSavedQueries(w http.ResponseWriter, r *http.Request) {
 	variant := savedQueryListVariant(providerID, terms, summary)
 	// A conditional read asks the store's generation first, so an unchanged list is not listed or encoded again. The
 	// ownership generation is added, so a record that is set or released moves the tag too.
-	if tag := collectionTag(s.bootTag, s.savedQueries.Generation()+s.ownership.generation(), variant); matchesReadETag(r.Header.Get("If-None-Match"), tag) {
-		writeNotModified(w, tag)
+	currentTag := collectionTag(s.bootTag, s.savedQueries.Generation()+s.ownership.generation(), variant)
+	if matchesReadETag(r.Header.Get("If-None-Match"), currentTag) {
+		writeNotModified(w, currentTag)
+		return
+	}
+	if cached, ok := s.collectionCache.get(currentTag); ok {
+		writePreEncodedCollection(w, currentTag, cached)
 		return
 	}
 	ownershipGeneration := s.ownership.generation()
 	documents, generation := s.savedQueries.listVersioned(providerID)
-	if len(terms) > 0 {
-		matched := documents[:0]
-		for _, document := range documents {
-			if savedQueryMatches(document, terms) {
-				matched = append(matched, document)
-			}
-		}
-		documents = matched
-	}
+	documents = filterSavedQueriesByTerms(documents, terms)
 	if summary {
 		documents = summarizeSavedQueries(documents)
 	}
 	body := collectionBody("queries", documents, s.ownership.all(ownershipSavedQueries))
-	writeTaggedCollection(w, collectionTag(s.bootTag, generation+ownershipGeneration, variant), body)
+	tag := collectionTag(s.bootTag, generation+ownershipGeneration, variant)
+	s.writeAndCacheCollection(w, tag, body, func() bool {
+		return s.savedQueries.Generation() == generation && s.ownership.generation() == ownershipGeneration
+	})
+}
+
+func filterSavedQueriesByTerms(documents []json.RawMessage, terms []string) []json.RawMessage {
+	if len(terms) == 0 {
+		return documents
+	}
+	matched := documents[:0]
+	for _, document := range documents {
+		if savedQueryMatches(document, terms) {
+			matched = append(matched, document)
+		}
+	}
+	return matched
 }
 
 // savedQueryListVariant names one listing of the saved-query collection: the provider filter, the shape and

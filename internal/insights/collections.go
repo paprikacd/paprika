@@ -5,7 +5,38 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"sync"
 )
+
+const collectionCacheCap = 64
+
+// collectionBodyCache caches encoded JSON collection bodies keyed by their
+// generation-stamped collection ETag. Because every write or ownership change
+// advances the generation embedded in the ETag, stale entries are never hit
+// and bounded eviction keeps memory strictly capped.
+type collectionBodyCache struct {
+	mu      sync.RWMutex
+	entries map[string][]byte
+}
+
+func (c *collectionBodyCache) get(tag string) ([]byte, bool) {
+	c.mu.RLock()
+	body, ok := c.entries[tag]
+	c.mu.RUnlock()
+	return body, ok
+}
+
+func (c *collectionBodyCache) put(tag string, body []byte) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.entries == nil {
+		c.entries = make(map[string][]byte, 16)
+	}
+	if len(c.entries) >= collectionCacheCap {
+		clear(c.entries)
+	}
+	c.entries[tag] = body
+}
 
 func (s *Server) listDashboards(w http.ResponseWriter, r *http.Request) {
 	summary := r.URL.Query().Get("summary") == "true"
@@ -23,8 +54,13 @@ func (s *Server) listDashboards(w http.ResponseWriter, r *http.Request) {
 	}
 	// A conditional read asks the store's generation first, so an unchanged list is not listed or encoded again. The
 	// ownership generation is added, so a record that is set or released moves the tag too.
-	if tag := collectionTag(s.bootTag, s.store.Generation()+s.ownership.generation(), variant); matchesReadETag(r.Header.Get("If-None-Match"), tag) {
-		writeNotModified(w, tag)
+	currentTag := collectionTag(s.bootTag, s.store.Generation()+s.ownership.generation(), variant)
+	if matchesReadETag(r.Header.Get("If-None-Match"), currentTag) {
+		writeNotModified(w, currentTag)
+		return
+	}
+	if cached, ok := s.collectionCache.get(currentTag); ok {
+		writePreEncodedCollection(w, currentTag, cached)
 		return
 	}
 	// The ownership generation is read before the list, so a record that changes during the listing moves the tag past
@@ -36,7 +72,17 @@ func (s *Server) listDashboards(w http.ResponseWriter, r *http.Request) {
 		documents = summarizeDocuments(documents, []string{"id", "title", "description", "folder", "project"}, true)
 	}
 	body := collectionBody("dashboards", documents, s.ownership.all(ownershipDashboards))
-	writeTaggedCollection(w, collectionTag(s.bootTag, generation+ownershipGeneration, variant), body)
+	tag := collectionTag(s.bootTag, generation+ownershipGeneration, variant)
+	s.writeAndCacheCollection(w, tag, body, func() bool {
+		return s.store.Generation() == generation && s.ownership.generation() == ownershipGeneration
+	})
+}
+
+func (s *Server) writeAndCacheCollection(w http.ResponseWriter, tag string, value any, stillCurrent func() bool) {
+	encoded, ok := writeTaggedCollection(w, tag, value)
+	if ok && stillCurrent() {
+		s.collectionCache.put(tag, encoded)
+	}
 }
 
 // collectionTag names one state of a collection: the process that serves it, the generation of the store it was
@@ -47,12 +93,17 @@ func collectionTag(boot string, generation uint64, variant string) string {
 }
 
 // writeTaggedCollection writes a collection under the tag of the generation it was read at.
-func writeTaggedCollection(w http.ResponseWriter, tag string, value any) {
+func writeTaggedCollection(w http.ResponseWriter, tag string, value any) ([]byte, bool) {
 	body, err := json.Marshal(value)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "could not encode collection")
-		return
+		return nil, false
 	}
+	writePreEncodedCollection(w, tag, body)
+	return body, true
+}
+
+func writePreEncodedCollection(w http.ResponseWriter, tag string, body []byte) {
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("ETag", tag)
 	// #nosec G705 -- json.Marshal escapes HTML and the content type is application/json.

@@ -253,6 +253,9 @@ type Server struct {
 	// Public registration has no authenticated subject. Use one fixed
 	// server-lifetime bucket, without trusting caller-supplied IP headers.
 	registrationLimit *rate.Limiter
+	// credCache reuses short-lived internal console/signals JWTs for half their
+	// TTL so burst tool calls avoid re-signing and hit downstream auth caches.
+	credCache internalCredentialCache
 }
 
 // NewServer validates cfg and builds a Server. Registry, Authenticator,
@@ -671,21 +674,24 @@ const consoleCredentialTTL = 30 * time.Second
 // chain has no scope concept of its own, and stamping one onto this
 // credential could be mistaken for a grant it does not carry.
 func (s *Server) mintConsoleCredential(p *auth.Principal) (string, error) {
-	token, err := auth.IssueTokenWithOptions(auth.TokenOptions{
-		Subject:       p.Subject,
-		Email:         p.Email,
-		EmailVerified: p.EmailVerified,
-		Name:          p.Name,
-		Groups:        append([]string{}, p.Groups...),
-		Agent:         cmp.Or(p.Agent, unnamedAgent),
-		Audience:      auth.ConsoleAPIAudience,
-		TTL:           consoleCredentialTTL,
-		Secret:        s.secret,
+	key := hashInternalCredentialKey(s.secret, auth.ConsoleAPIAudience, "", "", p)
+	return s.credCache.getOrMint(key, func() (string, error) {
+		token, err := auth.IssueTokenWithOptions(auth.TokenOptions{
+			Subject:       p.Subject,
+			Email:         p.Email,
+			EmailVerified: p.EmailVerified,
+			Name:          p.Name,
+			Groups:        append([]string{}, p.Groups...),
+			Agent:         cmp.Or(p.Agent, unnamedAgent),
+			Audience:      auth.ConsoleAPIAudience,
+			TTL:           consoleCredentialTTL,
+			Secret:        s.secret,
+		})
+		if err != nil {
+			return "", fmt.Errorf("mcp: mint internal console credential: %w", err)
+		}
+		return token, nil
 	})
-	if err != nil {
-		return "", fmt.Errorf("mcp: mint internal console credential: %w", err)
-	}
-	return token, nil
 }
 
 // serveHTTP authenticates r, attaches the resulting Principal and a freshly

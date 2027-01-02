@@ -16,10 +16,35 @@ const maxSavedQueries = 256
 
 var errSavedQueryIdentity = errors.New("saved query provider and kind cannot change; create a new saved query instead")
 
+type savedQueryMeta struct {
+	providerID string
+	etag       string
+	listView   json.RawMessage
+}
+
+func buildSavedQueryMeta(document json.RawMessage) savedQueryMeta {
+	tag := etag(document)
+	var fields map[string]json.RawMessage
+	_ = json.Unmarshal(document, &fields) //nolint:errcheck // Stored documents passed strict saved query validation before entering the map.
+	var provider string
+	_ = json.Unmarshal(fields["providerId"], &provider) //nolint:errcheck // Validation requires a string providerId.
+	if fields == nil {
+		return savedQueryMeta{providerID: provider, etag: tag, listView: bytes.Clone(document)}
+	}
+	fields["etag"], _ = json.Marshal(tag) //nolint:errcheck // A string always has a valid JSON encoding.
+	view, _ := json.Marshal(fields)       //nolint:errcheck // All RawMessages originate from validated JSON or the encoded string above.
+	return savedQueryMeta{
+		providerID: provider,
+		etag:       tag,
+		listView:   view,
+	}
+}
+
 type savedQueryStore struct {
 	mu         sync.RWMutex
 	dir        string
 	documents  map[string]json.RawMessage
+	meta       map[string]savedQueryMeta
 	maxQueries int
 	// quarantine holds the invalid saved queries openSavedQueryStore found. They move only in commitQuarantine.
 	quarantine []pendingQuarantine
@@ -29,7 +54,12 @@ type savedQueryStore struct {
 }
 
 func openSavedQueryStore(dataDir string) (*savedQueryStore, error) {
-	s := &savedQueryStore{dir: filepath.Join(dataDir, "saved-queries"), documents: map[string]json.RawMessage{}, maxQueries: maxSavedQueries}
+	s := &savedQueryStore{
+		dir:        filepath.Join(dataDir, "saved-queries"),
+		documents:  map[string]json.RawMessage{},
+		meta:       map[string]savedQueryMeta{},
+		maxQueries: maxSavedQueries,
+	}
 	if err := os.MkdirAll(s.dir, 0700); err != nil {
 		return nil, fmt.Errorf("create saved query store: %w", err)
 	}
@@ -57,6 +87,7 @@ func openSavedQueryStore(dataDir string) (*savedQueryStore, error) {
 			return nil, ErrCapacity
 		}
 		s.documents[id] = document
+		s.meta[id] = buildSavedQueryMeta(document)
 	}
 	return s, nil
 }
@@ -102,16 +133,14 @@ func (s *savedQueryStore) listVersioned(providerID string) (queries []json.RawMe
 	sort.Strings(ids)
 	result := make([]json.RawMessage, 0, len(ids))
 	for _, id := range ids {
-		var fields map[string]json.RawMessage
-		_ = json.Unmarshal(s.documents[id], &fields) //nolint:errcheck // Stored documents passed strict saved query validation before entering the map.
-		var provider string
-		_ = json.Unmarshal(fields["providerId"], &provider) //nolint:errcheck // Validation requires a string providerId.
-		if providerID != "" && providerID != provider {
+		entry, ok := s.meta[id]
+		if !ok {
+			entry = buildSavedQueryMeta(s.documents[id])
+		}
+		if providerID != "" && providerID != entry.providerID {
 			continue
 		}
-		fields["etag"], _ = json.Marshal(etag(s.documents[id])) //nolint:errcheck // A string always has a valid JSON encoding.
-		view, _ := json.Marshal(fields)                         //nolint:errcheck // All RawMessages originate from validated JSON or the encoded string above.
-		result = append(result, view)
+		result = append(result, entry.listView)
 	}
 	return result, s.generation
 }
@@ -129,6 +158,9 @@ func (s *savedQueryStore) get(id string) (document json.RawMessage, tag string, 
 	document, exists := s.documents[id]
 	if !exists {
 		return nil, "", ErrNotFound
+	}
+	if entry, ok := s.meta[id]; ok && entry.etag != "" {
+		return bytes.Clone(document), entry.etag, nil
 	}
 	return bytes.Clone(document), etag(document), nil
 }
@@ -156,9 +188,15 @@ func (s *savedQueryStore) put(id string, document json.RawMessage, ifMatch, ifNo
 	if err := s.persistDocument(id, document); err != nil {
 		return "", err
 	}
-	s.documents[id] = bytes.Clone(document)
+	cloned := bytes.Clone(document)
+	meta := buildSavedQueryMeta(cloned)
+	s.documents[id] = cloned
+	if s.meta == nil {
+		s.meta = map[string]savedQueryMeta{}
+	}
+	s.meta[id] = meta
 	s.generation++
-	return etag(document), nil
+	return meta.etag, nil
 }
 
 func (s *savedQueryStore) capacityLimit() int {
@@ -194,6 +232,7 @@ func (s *savedQueryStore) remove(id, ifMatch string) error {
 		return fmt.Errorf("delete saved query: %w", err)
 	}
 	delete(s.documents, id)
+	delete(s.meta, id)
 	s.generation++
 	return syncDirectory(s.dir)
 }
@@ -211,7 +250,13 @@ func (s *savedQueryStore) deleteMirrored(id string) error {
 func (s *savedQueryStore) usesProvider(id string) bool {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	for _, raw := range s.documents {
+	for docID, raw := range s.documents {
+		if entry, ok := s.meta[docID]; ok {
+			if entry.providerID == id {
+				return true
+			}
+			continue
+		}
 		var query SavedQuery
 		_ = json.Unmarshal(raw, &query) //nolint:errcheck // Every stored query passed validateSavedQuery.
 		if query.ProviderID == id {

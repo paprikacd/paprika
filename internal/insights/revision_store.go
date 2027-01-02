@@ -110,8 +110,12 @@ func (s *Store) PutRevision(id string, document Dashboard, ifMatch, ifNoneMatch 
 		return "", 0, err
 	}
 	s.documents[id] = bytes.Clone(document)
-	s.generation++
 	tag := etag(document)
+	if s.etags == nil {
+		s.etags = make(map[string]string)
+	}
+	s.etags[id] = tag
+	s.generation++
 	if err := s.recordRevisionLocked(id, document, tag, &meta); err != nil {
 		s.recordRevisionWriteFailure(id, err)
 		// The head is the previous revision, which holds other bytes, so the save names no revision.

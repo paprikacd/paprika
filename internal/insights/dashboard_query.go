@@ -631,8 +631,8 @@ var errDashboardQuerySelection = errors.New("widget_ids must name widgets in the
 // Dashboard and referenced saved-query versions form one snapshot. No lock is
 // retained while provider I/O runs, so the UI can continue editing documents.
 func (s *Server) dashboardQuerySnapshot(input *dashboardQueryRequest) (snapshot dashboardReadDocument, version string, references map[string]dashboardSavedSnapshot, widgets []dashboardReadWidget, snapshotErr error) {
-	s.mutations.Lock()
-	defer s.mutations.Unlock()
+	s.mutations.RLock()
+	defer s.mutations.RUnlock()
 	var document dashboardReadDocument
 	raw, etag, err := s.store.Get(input.ID)
 	if err != nil {

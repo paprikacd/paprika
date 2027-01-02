@@ -38,6 +38,8 @@ type Store struct {
 	mu        sync.RWMutex
 	dir       string
 	documents map[string]Dashboard
+	// etags caches the SHA-256 ETag of each stored document so Get avoids re-hashing up to 256 KiB per read.
+	etags map[string]string
 	// quarantine holds the invalid documents OpenStore found. They move only in commitQuarantine.
 	quarantine []pendingQuarantine
 	// generation counts the writes and deletes applied under mu. A collection tag built from it changes with the list.
@@ -91,6 +93,7 @@ func OpenStore(dir string) (*Store, error) {
 	s := &Store{
 		dir:            dir,
 		documents:      make(map[string]Dashboard),
+		etags:          make(map[string]string),
 		revisions:      make(map[string]*revisionHistory),
 		revisionBudget: maxRevisionStoreBytes,
 		revisionLimit:  maxRevisionsPerDashboard,
@@ -129,6 +132,7 @@ func (s *Store) loadEntries(dir string, entries []os.DirEntry) error {
 			return ErrCapacity
 		}
 		s.documents[id] = data
+		s.etags[id] = etag(data)
 	}
 	return nil
 }
@@ -198,7 +202,11 @@ func (s *Store) Get(id string) (document Dashboard, version string, err error) {
 	if !ok {
 		return nil, "", ErrNotFound
 	}
-	return bytes.Clone(doc), etag(doc), nil
+	tag := s.etags[id]
+	if tag == "" {
+		tag = etag(doc)
+	}
+	return bytes.Clone(doc), tag, nil
 }
 
 // Put checks HTTP preconditions while holding the same lock used by persistence.
@@ -225,6 +233,7 @@ func (s *Store) Delete(id, ifMatch string) error {
 		return fmt.Errorf("delete dashboard: %w", err)
 	}
 	delete(s.documents, id)
+	delete(s.etags, id)
 	s.generation++
 	s.removeRevisionHistoryLocked(id)
 	s.mirrorDeleteRevisions(id)
