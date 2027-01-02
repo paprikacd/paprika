@@ -23,6 +23,7 @@ import {
   FLEET_REFRESH_INTERVAL_MS,
   FOCUSED_REFRESH_INTERVAL_MS,
 } from "@/lib/fleet-refresh"
+import { QUERY_STALE_TIME } from "@/lib/query-provider"
 
 /**
  * The slice of the API the rollout views use. Naming it keeps the views
@@ -136,6 +137,7 @@ export function useRollout(
     queryKey: ["rollouts", "detail", namespace, name],
     queryFn: () => client.getRollout({ namespace, name }),
     enabled: Boolean(namespace && name),
+    staleTime: QUERY_STALE_TIME.LIVE_DETAIL_MS,
     refetchInterval: FOCUSED_REFRESH_INTERVAL_MS,
   })
 }
@@ -159,6 +161,8 @@ export function useRolloutDecisionEvidence(
       })
     },
     enabled: Boolean(namespace && name && client.getRolloutDecisionEvidence),
+    staleTime: receiptId ? QUERY_STALE_TIME.STATIC_META_MS : QUERY_STALE_TIME.LIVE_DETAIL_MS,
+    placeholderData: keepPreviousData,
     refetchInterval: receiptId ? false : FOCUSED_REFRESH_INTERVAL_MS,
   })
 }
@@ -177,6 +181,7 @@ export function useAnalysisRuns(
     queryKey: ["rollouts", "analysis-runs", namespace],
     queryFn: () => client.listAnalysisRuns(namespace ? { namespace } : {}),
     enabled: enabled && Boolean(namespace),
+    staleTime: QUERY_STALE_TIME.LIVE_DETAIL_MS,
     placeholderData: keepPreviousData,
     refetchInterval: FOCUSED_REFRESH_INTERVAL_MS,
   })

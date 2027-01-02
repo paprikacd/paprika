@@ -81,6 +81,11 @@ export interface PrefetchDependencies {
   fetchRollouts?: (signal?: AbortSignal) => Promise<unknown>
   fetchRollout?: (namespace: string, name: string, signal?: AbortSignal) => Promise<GetRolloutResponse>
   seedRollout?: Rollout
+  /** Optional workloads / compute / observability fetcher overrides for unit tests. */
+  fetchWorkloads?: (signal?: AbortSignal) => Promise<unknown>
+  fetchCompute?: (signal?: AbortSignal) => Promise<unknown>
+  fetchObservabilityProviders?: (signal?: AbortSignal) => Promise<unknown>
+  fetchObservabilityProviderTypes?: (signal?: AbortSignal) => Promise<unknown>
 }
 
 interface ApplicationObservationCacheEntry {
@@ -238,6 +243,57 @@ export function prefetchRouteData(
       queryKey: ["rollouts", "list", ""],
       staleTime: QUERY_STALE_TIME.STANDARD_MS,
       queryFn: ({ signal }) => fetchRollouts(signal),
+    })
+    return
+  }
+
+  if (route === "/dashboard/workloads") {
+    const fetchWorkloads =
+      deps.fetchWorkloads ??
+      ((signal?: AbortSignal) =>
+        getFleetClient().listWorkloads({ namespace: "" }, { signal }))
+
+    void queryClient.prefetchQuery({
+      queryKey: ["workloads", "inventory", ""],
+      staleTime: QUERY_STALE_TIME.LIVE_DETAIL_MS,
+      queryFn: ({ signal }) => fetchWorkloads(signal),
+    })
+    return
+  }
+
+  if (route === "/dashboard/compute") {
+    const fetchCompute =
+      deps.fetchCompute ??
+      ((signal?: AbortSignal) =>
+        getFleetClient().listCompute({ namespace: "" }, { signal }))
+
+    void queryClient.prefetchQuery({
+      queryKey: ["compute", "inventory", ""],
+      staleTime: QUERY_STALE_TIME.LIVE_DETAIL_MS,
+      queryFn: ({ signal }) => fetchCompute(signal),
+    })
+    return
+  }
+
+  if (route === "/dashboard/observability") {
+    const fetchProviders =
+      deps.fetchObservabilityProviders ??
+      ((signal?: AbortSignal) =>
+        getFleetClient().listObservabilityProviders({}, { signal }))
+    const fetchProviderTypes =
+      deps.fetchObservabilityProviderTypes ??
+      ((signal?: AbortSignal) =>
+        getFleetClient().listObservabilityProviderTypes({}, { signal }))
+
+    void queryClient.prefetchQuery({
+      queryKey: ["console", "observability-providers"],
+      staleTime: QUERY_STALE_TIME.STANDARD_MS,
+      queryFn: ({ signal }) => fetchProviders(signal),
+    })
+    void queryClient.prefetchQuery({
+      queryKey: ["console", "observability-provider-types"],
+      staleTime: QUERY_STALE_TIME.STATIC_META_MS,
+      queryFn: ({ signal }) => fetchProviderTypes(signal),
     })
   }
 }

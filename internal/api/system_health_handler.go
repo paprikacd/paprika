@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
+	"golang.org/x/sync/errgroup"
 	appsv1 "k8s.io/api/apps/v1"
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -76,16 +77,13 @@ func (s *PaprikaServer) GetSystemHealth(
 		return nil, mapFleetError(err)
 	}
 
-	applications, err := s.systemHealthApplications(ctx, scope)
+	apps, releases, controller, err := s.fetchSystemHealthInputs(ctx)
 	if err != nil {
 		return nil, err
 	}
+	applications := buildSystemHealthApplications(apps.Items, scope)
 	threshold := time.Duration(stuckAfter) * time.Second
-	stuck, err := s.systemHealthStuckReleases(ctx, applications.authorized, threshold, time.Now())
-	if err != nil {
-		return nil, err
-	}
-	controller := s.controllerHealth(ctx)
+	stuck := buildSystemHealthStuckReleases(releases.Items, applications.authorized, threshold, time.Now())
 
 	fleetIndexDegraded := false
 	fleetIndexReason := ""
@@ -119,22 +117,46 @@ func (s *PaprikaServer) GetSystemHealth(
 	return connect.NewResponse(response), nil
 }
 
-func (s *PaprikaServer) systemHealthApplications(
+func (s *PaprikaServer) fetchSystemHealthInputs(
 	ctx context.Context,
-	scope fleet.QueryScope,
-) (systemHealthApplications, error) {
-	var apps pipelinesv1alpha1.ApplicationList
-	if err := s.client.List(ctx, &apps); err != nil {
-		return systemHealthApplications{}, connect.NewError(
-			connect.CodeInternal, errors.New("list applications for system health"),
-		)
+) (*pipelinesv1alpha1.ApplicationList, *pipelinesv1alpha1.ReleaseList, *paprikav1.ControllerHealth, error) {
+	var (
+		apps       pipelinesv1alpha1.ApplicationList
+		releases   pipelinesv1alpha1.ReleaseList
+		controller *paprikav1.ControllerHealth
+	)
+	g, gctx := errgroup.WithContext(ctx)
+	g.Go(func() error {
+		if err := s.client.List(gctx, &apps); err != nil {
+			return connect.NewError(connect.CodeInternal, errors.New("list applications for system health"))
+		}
+		return nil
+	})
+	g.Go(func() error {
+		if err := s.client.List(gctx, &releases); err != nil {
+			return connect.NewError(connect.CodeInternal, errors.New("list releases for system health"))
+		}
+		return nil
+	})
+	g.Go(func() error {
+		controller = s.controllerHealth(gctx)
+		return nil
+	})
+	if err := g.Wait(); err != nil {
+		return nil, nil, nil, err //nolint:wrapcheck // preserves exact Connect error code and message
 	}
+	return &apps, &releases, controller, nil
+}
 
+func buildSystemHealthApplications(
+	items []pipelinesv1alpha1.Application,
+	scope fleet.QueryScope,
+) systemHealthApplications {
 	result := systemHealthApplications{
-		authorized: make(map[types.NamespacedName]struct{}, len(apps.Items)),
+		authorized: make(map[types.NamespacedName]struct{}, len(items)),
 	}
-	for i := range apps.Items {
-		app := &apps.Items[i]
+	for i := range items {
+		app := &items[i]
 		project := strings.TrimSpace(app.Spec.Project)
 		if project == "" {
 			project = "default"
@@ -163,25 +185,18 @@ func (s *PaprikaServer) systemHealthApplications(
 		}
 		return result.stale[i].Application.Name < result.stale[j].Application.Name
 	})
-	return result, nil
+	return result
 }
 
-func (s *PaprikaServer) systemHealthStuckReleases(
-	ctx context.Context,
+func buildSystemHealthStuckReleases(
+	items []pipelinesv1alpha1.Release,
 	authorized map[types.NamespacedName]struct{},
 	threshold time.Duration,
 	now time.Time,
-) ([]*paprikav1.StuckRelease, error) {
-	var releases pipelinesv1alpha1.ReleaseList
-	if err := s.client.List(ctx, &releases); err != nil {
-		return nil, connect.NewError(
-			connect.CodeInternal, errors.New("list releases for system health"),
-		)
-	}
-
+) []*paprikav1.StuckRelease {
 	stuck := make([]*paprikav1.StuckRelease, 0)
-	for i := range releases.Items {
-		release := &releases.Items[i]
+	for i := range items {
+		release := &items[i]
 		age, isStuck := systemHealthStuckAge(release, authorized, threshold, now)
 		if !isStuck {
 			continue
@@ -198,7 +213,7 @@ func (s *PaprikaServer) systemHealthStuckReleases(
 		}
 		return stuck[i].Release.Name < stuck[j].Release.Name
 	})
-	return stuck, nil
+	return stuck
 }
 
 func systemHealthStuckAge(

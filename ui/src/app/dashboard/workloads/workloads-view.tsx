@@ -1,6 +1,6 @@
 "use client"
 
-import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Plus, RefreshCw } from "lucide-react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
@@ -18,6 +18,7 @@ import type { Workload } from "@/gen/paprika/v1/workloads_pb"
 import { getFleetClient } from "@/lib/fleet-client"
 import { parseFleetQuery } from "@/lib/fleet-query"
 import { FLEET_REFRESH_INTERVAL_MS, FOCUSED_REFRESH_INTERVAL_MS } from "@/lib/fleet-refresh"
+import { QUERY_STALE_TIME } from "@/lib/query-provider"
 import { providerName } from "../compute/compute-model"
 import { ageText } from "../compute/machine-model"
 import { inTrouble, phaseWord, workloadsSay } from "./life"
@@ -57,6 +58,8 @@ export function WorkloadsView({ client = getFleetClient() }: { client?: Workload
   const list = useQuery({
     queryKey: ["workloads", "inventory", namespace],
     queryFn: ({ signal }) => client.listWorkloads({ namespace }, { signal }),
+    staleTime: QUERY_STALE_TIME.LIVE_DETAIL_MS,
+    placeholderData: keepPreviousData,
     refetchInterval: query => listInterval(query.state.data?.workloads, query.state.status === "error"), retry: false,
   })
   const items = list.isSuccess ? list.data.workloads : empty

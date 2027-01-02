@@ -76,9 +76,10 @@ func (s *PaprikaServer) latestAuthorizedRolloutReceiptTimestamp(
 	ctx context.Context,
 	items []rolloutsv1alpha1.Rollout,
 ) (hasReceipts bool, latestObserved int64) {
+	authCache := s.newListReadAuthCache(auth.ResourceRollouts)
 	for i := range items {
 		ro := &items[i]
-		if len(ro.Status.DecisionReceipts) == 0 || !s.authorizeProjectFromLabels(ctx, ro, auth.ResourceRollouts) {
+		if len(ro.Status.DecisionReceipts) == 0 || !authCache.allowsLabeled(ctx, ro) {
 			continue
 		}
 		hasReceipts = true

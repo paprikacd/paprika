@@ -1,11 +1,12 @@
 "use client"
 
-import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 
 import type { ObservabilityClient } from "@/app/dashboard/observability/observability-view"
 import { ConsoleButton } from "@/components/ui/console-button"
 import { DataState } from "@/gen/paprika/v1/api_pb"
+import { QUERY_STALE_TIME } from "@/lib/query-provider"
 import { ProviderSetup } from "./provider-setup"
 
 /**
@@ -20,7 +21,8 @@ export function useProviderTypes(client: ObservabilityClient) {
   return useQuery({
     queryKey: ["console", "observability-provider-types"],
     queryFn: async ({ signal }) => client.listObservabilityProviderTypes({}, { signal }),
-    staleTime: 300_000,
+    staleTime: QUERY_STALE_TIME.STATIC_META_MS,
+    placeholderData: keepPreviousData,
   })
 }
 

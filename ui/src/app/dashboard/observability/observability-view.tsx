@@ -1,7 +1,7 @@
 "use client"
 
 import type { PromiseClient } from "@connectrpc/connect"
-import { useQuery, type UseQueryResult } from "@tanstack/react-query"
+import { keepPreviousData, useQuery, type UseQueryResult } from "@tanstack/react-query"
 import Link from "next/link"
 import { useMemo, useState, useSyncExternalStore } from "react"
 
@@ -17,6 +17,7 @@ import { StatusPill } from "@/components/ui/status-chip"
 import type { PaprikaService } from "@/gen/paprika/v1/api_connect"
 import { DataState } from "@/gen/paprika/v1/api_pb"
 import { getFleetClient } from "@/lib/fleet-client"
+import { QUERY_STALE_TIME } from "@/lib/query-provider"
 import type { StatusTone } from "@/lib/status-tone"
 import { cn } from "@/lib/utils"
 
@@ -56,12 +57,15 @@ export function ObservabilityView({ client }: ObservabilityViewProps) {
     queryKey: ["console", "observability-providers"],
     queryFn: async ({ signal }) =>
       resolved.listObservabilityProviders({}, { signal }),
+    staleTime: QUERY_STALE_TIME.STANDARD_MS,
+    placeholderData: keepPreviousData,
   })
 
   const usage = useQuery({
     queryKey: ["console", "observability-usage"],
     queryFn: async ({ signal }) => resolved.getObservabilityUsage({}, { signal }),
-    staleTime: 30_000,
+    staleTime: QUERY_STALE_TIME.STANDARD_MS,
+    placeholderData: keepPreviousData,
   })
 
   // This page is statically prerendered, so the server pass and the client's

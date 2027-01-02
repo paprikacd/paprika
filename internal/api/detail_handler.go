@@ -9,6 +9,7 @@ import (
 	"math"
 	"strconv"
 	"strings"
+	"sync"
 
 	"connectrpc.com/connect"
 	"go.opentelemetry.io/otel/attribute"
@@ -97,13 +98,29 @@ func (s *PaprikaServer) GetDataSources(
 	}
 
 	response := &paprikav1.GetDataSourcesResponse{
-		Sources:         make([]*paprikav1.DataSourceStatus, 0, len(detailDataSources)),
+		Sources:         make([]*paprikav1.DataSourceStatus, len(detailDataSources)),
 		IndexGeneration: generation,
 	}
-	for _, source := range detailDataSources {
-		response.Sources = append(response.Sources, s.resolveDataSourceStatus(ctx, req.Msg.Namespace, source))
+	var wg sync.WaitGroup
+	for i, source := range detailDataSources {
+		if isAsyncDataSourceProbe(source.class) {
+			wg.Add(1)
+			go func(idx int, src detailDataSource) {
+				defer wg.Done()
+				response.Sources[idx] = s.resolveDataSourceStatus(ctx, req.Msg.Namespace, src)
+			}(i, source)
+			continue
+		}
+		response.Sources[i] = s.resolveDataSourceStatus(ctx, req.Msg.Namespace, source)
 	}
+	wg.Wait()
 	return connect.NewResponse(response), nil
+}
+
+func isAsyncDataSourceProbe(class paprikav1.DataClass) bool {
+	return class == paprikav1.DataClass_DATA_CLASS_OWNERSHIP ||
+		class == paprikav1.DataClass_DATA_CLASS_CLUSTER_CAPACITY ||
+		class == paprikav1.DataClass_DATA_CLASS_ROLLOUT_HISTORY
 }
 
 func (s *PaprikaServer) resolveDataSourceStatus(

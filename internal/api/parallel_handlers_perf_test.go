@@ -1,0 +1,238 @@
+package apiserver
+
+import (
+	"context"
+	"fmt"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"connectrpc.com/connect"
+	"github.com/stretchr/testify/require"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/apimachinery/pkg/types"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/client/fake"
+
+	pipelinesv1alpha1 "github.com/benebsworth/paprika/api/pipelines/v1alpha1"
+	rolloutsv1alpha1 "github.com/benebsworth/paprika/api/rollouts/v1alpha1"
+	"github.com/benebsworth/paprika/internal/api/auth"
+	paprikav1 "github.com/benebsworth/paprika/internal/api/paprika/v1"
+	"github.com/benebsworth/paprika/internal/fleet"
+)
+
+type barrierClient struct {
+	client.Client
+	inFlight    atomic.Int32
+	maxInFlight atomic.Int32
+	delay       time.Duration
+}
+
+func (b *barrierClient) track() func() {
+	cur := b.inFlight.Add(1)
+	for {
+		prev := b.maxInFlight.Load()
+		if cur <= prev || b.maxInFlight.CompareAndSwap(prev, cur) {
+			break
+		}
+	}
+	if b.delay > 0 {
+		time.Sleep(b.delay)
+	}
+	return func() {
+		b.inFlight.Add(-1)
+	}
+}
+
+func (b *barrierClient) List(ctx context.Context, list client.ObjectList, opts ...client.ListOption) error {
+	defer b.track()()
+	return b.Client.List(ctx, list, opts...)
+}
+
+func (b *barrierClient) Get(ctx context.Context, key client.ObjectKey, obj client.Object, opts ...client.GetOption) error {
+	defer b.track()()
+	return b.Client.Get(ctx, key, obj, opts...)
+}
+
+func newParallelHandlerTestScheme(tb testing.TB) *runtime.Scheme {
+	tb.Helper()
+	scheme := runtime.NewScheme()
+	require.NoError(tb, pipelinesv1alpha1.AddToScheme(scheme))
+	require.NoError(tb, rolloutsv1alpha1.AddToScheme(scheme))
+	return scheme
+}
+
+func TestGetDataSourcesRunsAsyncProbesConcurrentlyAndPreservesOrder(t *testing.T) {
+	t.Parallel()
+
+	scheme := newParallelHandlerTestScheme(t)
+	now := metav1.NewTime(time.Unix(1_750_000_000, 0).UTC())
+	app := &pipelinesv1alpha1.Application{
+		ObjectMeta: metav1.ObjectMeta{Namespace: "prod", Name: "checkout"},
+		Spec: pipelinesv1alpha1.ApplicationSpec{
+			Operations: &pipelinesv1alpha1.ApplicationOperations{Owner: "payments"},
+		},
+	}
+	ro := &rolloutsv1alpha1.Rollout{
+		ObjectMeta: metav1.ObjectMeta{Namespace: "prod", Name: "checkout-rollout"},
+		Status: rolloutsv1alpha1.RolloutStatus{
+			DecisionReceipts: []rolloutsv1alpha1.RolloutDecisionReceipt{
+				{ID: "r1", DecidedAt: now},
+			},
+		},
+	}
+
+	base := fake.NewClientBuilder().WithScheme(scheme).WithObjects(app, ro).Build()
+	tracked := &barrierClient{Client: base, delay: 25 * time.Millisecond}
+	srv := NewPaprikaServer(tracked, nil, WithFleetIndex(&systemStatusReader{snapshot: buildSystemStatusSnapshot(t, 1, nil)}))
+
+	resp, err := srv.GetDataSources(context.Background(), connect.NewRequest(&paprikav1.GetDataSourcesRequest{}))
+	require.NoError(t, err)
+	require.Len(t, resp.Msg.Sources, len(detailDataSources))
+	for i, expected := range detailDataSources {
+		require.Equal(t, expected.class, resp.Msg.Sources[i].DataClass)
+	}
+	// Ownership and RolloutHistory list probes must overlap concurrently.
+	require.GreaterOrEqual(t, tracked.maxInFlight.Load(), int32(2))
+}
+
+func TestGetSystemHealthFetchesApplicationsAndReleasesConcurrently(t *testing.T) {
+	t.Parallel()
+
+	scheme := newParallelHandlerTestScheme(t)
+	app := &pipelinesv1alpha1.Application{
+		ObjectMeta: metav1.ObjectMeta{Namespace: "prod", Name: "checkout", Generation: 2},
+		Status:     pipelinesv1alpha1.ApplicationStatus{ObservedGeneration: 1},
+	}
+	base := fake.NewClientBuilder().WithScheme(scheme).WithObjects(app).Build()
+	tracked := &barrierClient{Client: base, delay: 25 * time.Millisecond}
+	snapshot := buildSystemStatusSnapshot(t, 1, []fleet.ApplicationSummary{
+		systemStatusApplication("prod", "checkout", "default", fleet.HealthHealthy, fleet.SyncStateSynced),
+	})
+	srv := NewPaprikaServer(tracked, nil, WithFleetIndex(&systemStatusReader{snapshot: snapshot}))
+
+	resp, err := srv.GetSystemHealth(context.Background(), connect.NewRequest(&paprikav1.GetSystemHealthRequest{}))
+	require.NoError(t, err)
+	require.Equal(t, uint64(1), resp.Msg.ApplicationsStale)
+	require.GreaterOrEqual(t, tracked.maxInFlight.Load(), int32(2))
+}
+
+func TestLifecycleRecordsFetchesPipelineAndReleaseConcurrently(t *testing.T) {
+	t.Parallel()
+
+	scheme := newParallelHandlerTestScheme(t)
+	isController := true
+	appUID := types.UID("app-uid-1")
+	relUID := types.UID("rel-uid-1")
+	app := &pipelinesv1alpha1.Application{
+		ObjectMeta: metav1.ObjectMeta{Namespace: "prod", Name: "checkout", UID: appUID},
+		Status: pipelinesv1alpha1.ApplicationStatus{
+			PipelineRef: "checkout-pipe",
+			ReleaseRef:  "checkout-rel",
+		},
+	}
+	pipe := &pipelinesv1alpha1.Pipeline{
+		ObjectMeta: metav1.ObjectMeta{
+			Namespace: "prod",
+			Name:      "checkout-pipe",
+			OwnerReferences: []metav1.OwnerReference{
+				{UID: appUID, Controller: &isController},
+			},
+		},
+	}
+	rel := &pipelinesv1alpha1.Release{
+		ObjectMeta: metav1.ObjectMeta{
+			Namespace: "prod",
+			Name:      "checkout-rel",
+			UID:       relUID,
+			OwnerReferences: []metav1.OwnerReference{
+				{UID: appUID, Controller: &isController},
+			},
+		},
+		Status: pipelinesv1alpha1.ReleaseStatus{RolloutRef: "checkout-ro"},
+	}
+	ro := &rolloutsv1alpha1.Rollout{
+		ObjectMeta: metav1.ObjectMeta{
+			Namespace: "prod",
+			Name:      "checkout-ro",
+			OwnerReferences: []metav1.OwnerReference{
+				{UID: relUID, Controller: &isController},
+			},
+		},
+	}
+
+	base := fake.NewClientBuilder().WithScheme(scheme).WithObjects(app, pipe, rel, ro).Build()
+	tracked := &barrierClient{Client: base, delay: 25 * time.Millisecond}
+	srv := NewPaprikaServer(tracked, nil)
+
+	records, err := srv.lifecycleRecords(context.Background(), "prod", "checkout")
+	require.NoError(t, err)
+	require.NotNil(t, records.Application)
+	require.NotNil(t, records.Pipeline)
+	require.NotNil(t, records.Release)
+	require.NotNil(t, records.Rollout)
+	require.GreaterOrEqual(t, tracked.maxInFlight.Load(), int32(2))
+}
+
+func BenchmarkConvertOperations(b *testing.B) {
+	ops := &pipelinesv1alpha1.ApplicationOperations{
+		Owner:      "payments-team",
+		OwnerLabel: "Payments",
+		OnCall:     "https://pager.example.com/payments",
+		Tier:       1,
+		Links: []pipelinesv1alpha1.OperationalLink{
+			{Kind: "dashboard", Label: "Service Overview", URL: "https://paprika.example.com/dashboards/payments"},
+			{Kind: "logs", Label: "Prod Logs", URL: "https://logs.example.com/payments"},
+			{Kind: "runbook", Label: "Runbook", URL: "https://docs.example.com/runbooks/payments"},
+		},
+	}
+	b.ReportAllocs()
+	b.ResetTimer()
+	for range b.N {
+		got := convertOperations(ops)
+		if len(got.Links) != 3 {
+			b.Fatalf("expected 3 links, got %d", len(got.Links))
+		}
+	}
+}
+
+func BenchmarkLatestAuthorizedRolloutReceiptTimestamp(b *testing.B) {
+	now := metav1.NewTime(time.Unix(1_750_000_000, 0).UTC())
+	items := make([]rolloutsv1alpha1.Rollout, 100)
+	for i := range items {
+		items[i] = rolloutsv1alpha1.Rollout{
+			ObjectMeta: metav1.ObjectMeta{
+				Namespace: fmt.Sprintf("ns-%02d", i%5),
+				Name:      fmt.Sprintf("ro-%03d", i),
+				Labels:    map[string]string{projectLabelKey: fmt.Sprintf("proj-%02d", i%4)},
+			},
+			Status: rolloutsv1alpha1.RolloutStatus{
+				DecisionReceipts: []rolloutsv1alpha1.RolloutDecisionReceipt{
+					{ID: "r1", DecidedAt: now},
+				},
+			},
+		}
+	}
+	authorizer := auth.NewRBACAuthorizer([]auth.RBACRule{
+		{
+			Subjects:   []string{"alice"},
+			Actions:    []string{string(auth.ActionRead)},
+			Resources:  []string{string(auth.ResourceRollouts)},
+			Namespaces: []string{"ns-00", "ns-01", "ns-02"},
+			Projects:   []string{"*"},
+		},
+	})
+	srv := NewPaprikaServer(nil, nil)
+	srv.authorizer = authorizer
+	ctx := auth.WithPrincipal(context.Background(), &auth.Principal{Subject: "alice"})
+
+	b.ReportAllocs()
+	b.ResetTimer()
+	for range b.N {
+		ok, ts := srv.latestAuthorizedRolloutReceiptTimestamp(ctx, items)
+		if !ok || ts == 0 {
+			b.Fatalf("expected receipts, got ok=%v ts=%d", ok, ts)
+		}
+	}
+}

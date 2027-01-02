@@ -13,6 +13,16 @@ import (
 	"github.com/benebsworth/paprika/internal/health"
 )
 
+var operationalDrilldownKinds = map[string]proto.DrilldownKind{
+	"dashboard":  proto.DrilldownKind_DRILLDOWN_KIND_DASHBOARD,
+	"logs":       proto.DrilldownKind_DRILLDOWN_KIND_LOGS,
+	"traces":     proto.DrilldownKind_DRILLDOWN_KIND_TRACES,
+	"runbook":    proto.DrilldownKind_DRILLDOWN_KIND_RUNBOOK,
+	"cost":       proto.DrilldownKind_DRILLDOWN_KIND_COST,
+	"repository": proto.DrilldownKind_DRILLDOWN_KIND_REPOSITORY,
+	"custom":     proto.DrilldownKind_DRILLDOWN_KIND_CUSTOM,
+}
+
 func convertOperations(operations *api.ApplicationOperations) *proto.Ownership {
 	result := &proto.Ownership{State: proto.DataState_DATA_STATE_NOT_CONFIGURED}
 	if operations == nil {
@@ -26,17 +36,11 @@ func convertOperations(operations *api.ApplicationOperations) *proto.Ownership {
 	if operations.Tier >= 1 && operations.Tier <= 4 {
 		result.Tier = proto.OwnershipTier(operations.Tier)
 	}
-	kinds := map[string]proto.DrilldownKind{
-		"dashboard":  proto.DrilldownKind_DRILLDOWN_KIND_DASHBOARD,
-		"logs":       proto.DrilldownKind_DRILLDOWN_KIND_LOGS,
-		"traces":     proto.DrilldownKind_DRILLDOWN_KIND_TRACES,
-		"runbook":    proto.DrilldownKind_DRILLDOWN_KIND_RUNBOOK,
-		"cost":       proto.DrilldownKind_DRILLDOWN_KIND_COST,
-		"repository": proto.DrilldownKind_DRILLDOWN_KIND_REPOSITORY,
-		"custom":     proto.DrilldownKind_DRILLDOWN_KIND_CUSTOM,
+	if len(operations.Links) > 0 {
+		result.Links = make([]*proto.DrilldownLink, 0, len(operations.Links))
 	}
 	for _, link := range operations.Links {
-		kind, ok := kinds[link.Kind]
+		kind, ok := operationalDrilldownKinds[link.Kind]
 		if ok && health.SafeOperationalURL(link.URL) {
 			result.Links = append(result.Links, &proto.DrilldownLink{Kind: kind, Label: link.Label, Url: link.URL})
 		}

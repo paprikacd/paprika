@@ -2,6 +2,7 @@ package apiserver
 
 import (
 	"context"
+	"sync"
 	"time"
 
 	"connectrpc.com/connect"
@@ -66,20 +67,43 @@ func (s *PaprikaServer) lifecycleRecords(ctx context.Context, namespace, name st
 	}
 	records := fleet.LifecycleRecords{Application: &app}
 
-	var pipeline pipelinesv1alpha1.Pipeline
-	if s.readOwned(ctx, namespace, app.Status.PipelineRef, &pipeline, app.UID) {
+	var (
+		pipeline pipelinesv1alpha1.Pipeline
+		hasPipe  bool
+	)
+	if app.Status.PipelineRef != "" && app.Status.ReleaseRef != "" {
+		var wg sync.WaitGroup
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			hasPipe = s.readOwned(ctx, namespace, app.Status.PipelineRef, &pipeline, app.UID)
+		}()
+		records.Release, records.Rollout = s.readOwnedReleaseAndRollout(ctx, namespace, app.Status.ReleaseRef, app.UID)
+		wg.Wait()
+	} else {
+		hasPipe = s.readOwned(ctx, namespace, app.Status.PipelineRef, &pipeline, app.UID)
+		records.Release, records.Rollout = s.readOwnedReleaseAndRollout(ctx, namespace, app.Status.ReleaseRef, app.UID)
+	}
+	if hasPipe {
 		records.Pipeline = &pipeline
 	}
+	return records, nil
+}
+
+func (s *PaprikaServer) readOwnedReleaseAndRollout(
+	ctx context.Context,
+	namespace, releaseRef string,
+	appUID types.UID,
+) (rel *pipelinesv1alpha1.Release, ro *rolloutsv1alpha1.Rollout) {
 	var release pipelinesv1alpha1.Release
-	if !s.readOwned(ctx, namespace, app.Status.ReleaseRef, &release, app.UID) {
-		return records, nil
+	if !s.readOwned(ctx, namespace, releaseRef, &release, appUID) {
+		return nil, nil
 	}
-	records.Release = &release
 	var rollout rolloutsv1alpha1.Rollout
 	if s.readOwned(ctx, namespace, release.Status.RolloutRef, &rollout, release.UID) {
-		records.Rollout = &rollout
+		return &release, &rollout
 	}
-	return records, nil
+	return &release, nil
 }
 
 // readOwned reads a named object and reports whether it is there and has the

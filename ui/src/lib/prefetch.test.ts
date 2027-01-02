@@ -196,4 +196,26 @@ describe("route and application prefetch helpers", () => {
     expect(queryClient.getQueryData<GetClusterResponse>(["console", "cluster", "paprika-system", "prod-eu"])?.cluster).toBe(cluster)
     expect(queryClient.getQueryData<GetRolloutResponse>(["rollouts", "detail", "prod", "checkout-rollout"])?.rollout).toBe(rollout)
   })
+
+  it("warms workloads, compute, and observability route queries on hover", async () => {
+    const queryClient = new QueryClient()
+    const fetchWorkloads = vi.fn(async () => ({ workloads: [] }))
+    const fetchCompute = vi.fn(async () => ({ nodes: [], pods: [] }))
+    const fetchObservabilityProviders = vi.fn(async () => ({ items: [], total: 0 }))
+    const fetchObservabilityProviderTypes = vi.fn(async () => ({ types: [] }))
+
+    prefetchRouteData(queryClient, "/dashboard/workloads/", { fetchWorkloads })
+    prefetchRouteData(queryClient, "/dashboard/compute/", { fetchCompute })
+    prefetchRouteData(queryClient, "/dashboard/observability/", {
+      fetchObservabilityProviders,
+      fetchObservabilityProviderTypes,
+    })
+
+    await vi.waitFor(() => {
+      expect(queryClient.getQueryData(["workloads", "inventory", ""])).toEqual({ workloads: [] })
+      expect(queryClient.getQueryData(["compute", "inventory", ""])).toEqual({ nodes: [], pods: [] })
+      expect(queryClient.getQueryData(["console", "observability-providers"])).toEqual({ items: [], total: 0 })
+      expect(queryClient.getQueryData(["console", "observability-provider-types"])).toEqual({ types: [] })
+    })
+  })
 })
