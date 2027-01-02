@@ -86,9 +86,128 @@ type ScopeDigester interface {
 	ScopeDigest(p *Principal) string
 }
 
+const (
+	rbacActionRead uint8 = 1 << iota
+	rbacActionWrite
+	rbacActionAdmin
+)
+
+type compiledRBACRule struct {
+	anySubject   bool
+	subjects     []string
+	groups       []string
+	anyAction    bool
+	actionMask   uint8
+	extraActions []string
+	anyResource  bool
+	resources    []string
+	anyNamespace bool
+	namespaces   []string
+	anyProject   bool
+	projects     []string
+}
+
+func compileRBACRule(rule *RBACRule) compiledRBACRule {
+	var c compiledRBACRule
+	compileRBACSubjects(rule.Subjects, &c)
+	compileRBACActions(rule.Actions, &c)
+	c.anyResource, c.resources = compileWildcardList(rule.Resources, false)
+	c.anyNamespace, c.namespaces = compileWildcardList(rule.Namespaces, false)
+	c.anyProject, c.projects = compileWildcardList(rule.Projects, true)
+	return c
+}
+
+func compileRBACSubjects(subjects []string, out *compiledRBACRule) {
+	if len(subjects) == 0 {
+		out.anySubject = true
+		return
+	}
+	for _, sub := range subjects {
+		if sub == "*" {
+			out.anySubject = true
+			return
+		}
+		out.subjects = append(out.subjects, sub)
+		if groupName, ok := strings.CutPrefix(sub, "group:"); ok {
+			out.groups = append(out.groups, groupName)
+		}
+	}
+}
+
+func compileRBACActions(actions []string, out *compiledRBACRule) {
+	for _, a := range actions {
+		switch a {
+		case "*", "admin":
+			out.anyAction = true
+			out.actionMask = rbacActionRead | rbacActionWrite | rbacActionAdmin
+			return
+		case "write":
+			out.actionMask |= rbacActionRead | rbacActionWrite
+		case "read":
+			out.actionMask |= rbacActionRead
+		default:
+			out.extraActions = append(out.extraActions, a)
+		}
+	}
+}
+
+func compileWildcardList(values []string, emptyIsAny bool) (anyValue bool, exact []string) {
+	if len(values) == 0 {
+		return emptyIsAny, nil
+	}
+	if slices.Contains(values, "*") {
+		return true, nil
+	}
+	return false, values
+}
+
+func (c *compiledRBACRule) matchesSubjects(p *Principal) bool {
+	if c.anySubject {
+		return true
+	}
+	if slices.Contains(c.subjects, p.Subject) {
+		return true
+	}
+	for _, groupName := range c.groups {
+		if p.IsInGroup(groupName) {
+			return true
+		}
+	}
+	return false
+}
+
+func (c *compiledRBACRule) matchesAction(action Action) bool {
+	if c.anyAction {
+		return true
+	}
+	switch action {
+	case ActionRead:
+		return c.actionMask&rbacActionRead != 0
+	case ActionWrite:
+		return c.actionMask&rbacActionWrite != 0
+	case ActionAdmin:
+		return c.actionMask&rbacActionAdmin != 0
+	default:
+		return slices.Contains(c.extraActions, string(action))
+	}
+}
+
+func (c *compiledRBACRule) matchesResource(resource Resource) bool {
+	return c.anyResource || slices.Contains(c.resources, string(resource))
+}
+
+func (c *compiledRBACRule) matchesNamespace(namespace string) bool {
+	return c.anyNamespace || slices.Contains(c.namespaces, namespace)
+}
+
+func (c *compiledRBACRule) matchesProject(project string) bool {
+	return c.anyProject || project == "" || slices.Contains(c.projects, project)
+}
+
 // RBACAuthorizer implements a simple RBAC authorizer.
 type RBACAuthorizer struct {
 	rules       []RBACRule
+	compiled    []compiledRBACRule
 	rulesDigest [sha256.Size]byte
 }
 
@@ -97,8 +216,16 @@ func NewRBACAuthorizer(rules []RBACRule) *RBACAuthorizer {
 	if rules == nil {
 		rules = []RBACRule{}
 	}
+	compiled := make([]compiledRBACRule, len(rules))
+	for i := range rules {
+		compiled[i] = compileRBACRule(&rules[i])
+	}
 	// %#v of a slice of structs of strings is deterministic, so it names the rules exactly.
-	return &RBACAuthorizer{rules: rules, rulesDigest: sha256.Sum256([]byte(fmt.Sprintf("%#v", rules)))}
+	return &RBACAuthorizer{
+		rules:       rules,
+		compiled:    compiled,
+		rulesDigest: sha256.Sum256([]byte(fmt.Sprintf("%#v", rules))),
+	}
 }
 
 // ScopeDigest returns the hex SHA-256 of the rules and of the indices of the
@@ -106,17 +233,16 @@ func NewRBACAuthorizer(rules []RBACRule) *RBACAuthorizer {
 // matchesSubjects, so the digest fixes every decision for p: the same rules
 // with the same matched indices give the same answer for every resource.
 func (r *RBACAuthorizer) ScopeDigest(p *Principal) string {
-	h := sha256.New()
-	h.Write(r.rulesDigest[:])
-	var index [4]byte
-	for i := range r.rules {
-		if !r.matchesSubjects(&r.rules[i], p) {
+	var stackBuf [256]byte
+	buf := append(stackBuf[:0], r.rulesDigest[:]...)
+	for i := range r.compiled {
+		if !r.compiled[i].matchesSubjects(p) {
 			continue
 		}
-		binary.BigEndian.PutUint32(index[:], uint32(i))
-		h.Write(index[:])
+		buf = binary.BigEndian.AppendUint32(buf, uint32(i))
 	}
-	return hex.EncodeToString(h.Sum(nil))
+	sum := sha256.Sum256(buf)
+	return hex.EncodeToString(sum[:])
 }
 
 // AllowAllAuthorizer allows all authenticated requests.
@@ -164,24 +290,17 @@ func (r *RBACAuthorizer) Authorize(_ context.Context, p *Principal, action Actio
 		// Compute reads Pods across the requested namespace.
 		project = "*"
 	}
-	for i := range r.rules {
-		rule := &r.rules[i]
-		if !r.matchesSubjects(rule, p) {
+	for i := range r.compiled {
+		rule := &r.compiled[i]
+		if !rule.matchesAction(action) || !rule.matchesResource(resource) {
 			continue
 		}
-		if !r.matchesActions(rule, action) {
+		if !rule.matchesNamespace(namespace) || !rule.matchesProject(project) {
 			continue
 		}
-		if !r.matchesResources(rule, resource) {
-			continue
+		if rule.matchesSubjects(p) {
+			return nil
 		}
-		if !r.matchesNamespaces(rule, namespace) {
-			continue
-		}
-		if !r.matchesProjects(rule, project) {
-			continue
-		}
-		return nil
 	}
 	return fmt.Errorf("%s cannot %s %s/%s (project=%s): %w", p.Subject, action, resource, namespace, project, ErrUnauthorized)
 }
@@ -191,12 +310,12 @@ func (r *RBACAuthorizer) Authorize(_ context.Context, p *Principal, action Actio
 // at least one matching rule grants access across all projects (empty or "*").
 func (r *RBACAuthorizer) AllowedProjectsFor(p *Principal, action Action, resource Resource) (projects []string, global bool) {
 	seen := make(map[string]struct{})
-	for i := range r.rules {
-		rule := &r.rules[i]
-		if !r.matchesSubjects(rule, p) || !r.matchesActions(rule, action) || !r.matchesResources(rule, resource) {
+	for i := range r.compiled {
+		rule := &r.compiled[i]
+		if !rule.matchesAction(action) || !rule.matchesResource(resource) || !rule.matchesSubjects(p) {
 			continue
 		}
-		if collectRuleProjects(rule.Projects, seen) {
+		if collectRuleProjects(r.rules[i].Projects, seen) {
 			return nil, true
 		}
 	}
@@ -227,15 +346,66 @@ func collectRuleProjects(ruleProjects []string, seen map[string]struct{}) (isGlo
 }
 
 // AuthorizedProjects filters only the supplied candidates through the same
-// RBAC rules used by Authorize.
+// RBAC rules used by Authorize, pre-filtering rules once for (p, action, resource)
+// so candidates avoid repeated subject/action/resource checks and denied
+// candidates never allocate formatted errors.
 func (r *RBACAuthorizer) AuthorizedProjects(
-	ctx context.Context,
+	_ context.Context,
 	p *Principal,
 	action Action,
 	resource Resource,
 	candidates []ProjectRef,
 ) ([]ProjectRef, error) {
-	return filterAuthorizedProjects(ctx, r, p, action, resource, candidates)
+	if len(candidates) == 0 {
+		return nil, nil
+	}
+	var stackMatched [16]*compiledRBACRule
+	matched, allowAll := r.matchingRulesFor(p, action, resource, stackMatched[:0])
+	if allowAll {
+		return append([]ProjectRef(nil), candidates...), nil
+	}
+	if len(matched) == 0 {
+		return nil, nil
+	}
+	authorized := make([]ProjectRef, 0, len(candidates))
+	for _, candidate := range candidates {
+		project := candidate.Name
+		if resource == ResourceCompute && project == "" {
+			project = "*"
+		}
+		if matchesAnyCompiledScope(matched, candidate.Namespace, project) {
+			authorized = append(authorized, candidate)
+		}
+	}
+	return authorized, nil
+}
+
+func (r *RBACAuthorizer) matchingRulesFor(
+	p *Principal,
+	action Action,
+	resource Resource,
+	dst []*compiledRBACRule,
+) (matched []*compiledRBACRule, allowAll bool) {
+	for i := range r.compiled {
+		rule := &r.compiled[i]
+		if !rule.matchesAction(action) || !rule.matchesResource(resource) || !rule.matchesSubjects(p) {
+			continue
+		}
+		if rule.anyNamespace && rule.anyProject {
+			return nil, true
+		}
+		dst = append(dst, rule)
+	}
+	return dst, false
+}
+
+func matchesAnyCompiledScope(rules []*compiledRBACRule, namespace, project string) bool {
+	for _, rule := range rules {
+		if rule.matchesNamespace(namespace) && rule.matchesProject(project) {
+			return true
+		}
+	}
+	return false
 }
 
 func filterAuthorizedProjects(
@@ -264,67 +434,4 @@ func filterAuthorizedProjects(
 		}
 	}
 	return authorized, nil
-}
-
-func (r *RBACAuthorizer) matchesSubjects(rule *RBACRule, p *Principal) bool {
-	if len(rule.Subjects) == 0 {
-		return true
-	}
-	for _, sub := range rule.Subjects {
-		if sub == "*" || sub == p.Subject {
-			return true
-		}
-		if strings.HasPrefix(sub, "group:") {
-			groupName := strings.TrimPrefix(sub, "group:")
-			if p.IsInGroup(groupName) {
-				return true
-			}
-		}
-	}
-	return false
-}
-
-func (r *RBACAuthorizer) matchesActions(rule *RBACRule, action Action) bool {
-	for _, a := range rule.Actions {
-		if a == "*" || a == string(action) {
-			return true
-		}
-		if a == "admin" {
-			return true
-		}
-		if a == "write" && action == ActionRead {
-			return true
-		}
-	}
-	return false
-}
-
-func (r *RBACAuthorizer) matchesResources(rule *RBACRule, resource Resource) bool {
-	for _, res := range rule.Resources {
-		if res == "*" || res == string(resource) {
-			return true
-		}
-	}
-	return false
-}
-
-func (r *RBACAuthorizer) matchesNamespaces(rule *RBACRule, namespace string) bool {
-	for _, ns := range rule.Namespaces {
-		if ns == "*" || ns == namespace {
-			return true
-		}
-	}
-	return false
-}
-
-func (r *RBACAuthorizer) matchesProjects(rule *RBACRule, project string) bool {
-	if len(rule.Projects) == 0 || project == "" {
-		return true
-	}
-	for _, p := range rule.Projects {
-		if p == "*" || p == project {
-			return true
-		}
-	}
-	return false
 }

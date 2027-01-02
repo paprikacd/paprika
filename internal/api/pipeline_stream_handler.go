@@ -53,10 +53,15 @@ func (s *PaprikaServer) streamPipelineEvents(
 	}
 	defer release()
 
+	// Subscribe before sending the initial snapshot so live events published
+	// while the snapshot is in flight are buffered instead of dropped.
+	ch, unsubscribe := s.subscribePipelineEvents(ctx, pipeline)
+	defer unsubscribe()
+
 	if err := s.sendInitialPipelineSnapshot(pipeline, sink); err != nil {
 		return err
 	}
-	if checkTerminalPipelinePhase(pipeline.Status.Phase) || s.broker == nil {
+	if ch == nil {
 		return nil
 	}
 
@@ -69,11 +74,28 @@ func (s *PaprikaServer) streamPipelineEvents(
 		return s.recheckPipelineStream(checkCtx, key, uid)
 	})
 
-	forwardErr := s.forwardPipelineBrokerEvents(streamCtx, pipeline.Namespace, pipeline.Name, sink)
+	forwardErr := s.forwardPipelineBrokerEvents(streamCtx, pipeline.Namespace, pipeline.Name, ch, sink)
 	if checkErr := stopRecheck(); checkErr != nil {
 		return checkErr
 	}
 	return forwardErr
+}
+
+func (s *PaprikaServer) subscribePipelineEvents(
+	ctx context.Context,
+	pipeline *pipelinesv1alpha1.Pipeline,
+) (ch <-chan *events.Event, unsubscribe func()) {
+	if checkTerminalPipelinePhase(pipeline.Status.Phase) || s.broker == nil {
+		return nil, func() {}
+	}
+	topic := fmt.Sprintf("pipeline/%s/%s", pipeline.Namespace, pipeline.Name)
+	ch = s.broker.Subscribe(ctx, topic)
+	if ch == nil {
+		return nil, func() {}
+	}
+	return ch, func() {
+		s.broker.Unsubscribe(ctx, topic, ch)
+	}
 }
 
 func parsePipelineStreamTarget(req *connect.Request[paprikav1.StreamPipelineEventsRequest]) (ns, name string, err error) {
@@ -196,15 +218,9 @@ func (s *PaprikaServer) sendPipelineBrokerEvent(
 func (s *PaprikaServer) forwardPipelineBrokerEvents(
 	ctx context.Context,
 	namespace, name string,
+	ch <-chan *events.Event,
 	sink pipelineEventSink,
 ) error {
-	topic := fmt.Sprintf("pipeline/%s/%s", namespace, name)
-	ch := s.broker.Subscribe(ctx, topic)
-	if ch == nil {
-		return nil
-	}
-	defer s.broker.Unsubscribe(ctx, topic, ch)
-
 	ticker := time.NewTicker(s.resolveHeartbeatInterval(0))
 	defer ticker.Stop()
 

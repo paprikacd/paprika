@@ -177,19 +177,13 @@ func observabilityProviderEndpoint(raw []byte) string {
 	if len(raw) == 0 {
 		return ""
 	}
-	var config map[string]json.RawMessage
+	var config struct {
+		Endpoint string `json:"endpoint"`
+	}
 	if err := json.Unmarshal(raw, &config); err != nil {
 		return ""
 	}
-	value, ok := config["endpoint"]
-	if !ok {
-		return ""
-	}
-	var endpoint string
-	if err := json.Unmarshal(value, &endpoint); err != nil {
-		return ""
-	}
-	return endpoint
+	return config.Endpoint
 }
 
 // providerTypeSignals maps an ObservabilityProvider spec.type to the signal

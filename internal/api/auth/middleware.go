@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 
 	"connectrpc.com/connect"
 	"go.opentelemetry.io/otel/attribute"
@@ -424,7 +425,7 @@ func (m *multiAuthorizer) AuthorizedProjects(
 	resource Resource,
 	candidates []ProjectRef,
 ) ([]ProjectRef, error) {
-	authorized := intersectProjectRefs(candidates, candidates)
+	authorized := dedupProjectRefs(candidates)
 	for _, authorizer := range m.authorizers {
 		if len(authorized) == 0 {
 			return nil, nil
@@ -433,31 +434,81 @@ func (m *multiAuthorizer) AuthorizedProjects(
 		if err != nil {
 			return nil, fmt.Errorf("filter authorized projects: %w", err)
 		}
-		authorized = intersectProjectRefs(authorized, providerResult)
+		authorized = intersectUniqueProjectRefs(authorized, providerResult)
 	}
 	return authorized, nil
 }
 
-func intersectProjectRefs(input, allowed []ProjectRef) []ProjectRef {
-	if len(input) == 0 || len(allowed) == 0 {
+func dedupProjectRefs(input []ProjectRef) []ProjectRef {
+	if len(input) == 0 {
 		return nil
 	}
-	allowedSet := make(map[ProjectRef]struct{}, len(allowed))
-	for _, project := range allowed {
-		allowedSet[project] = struct{}{}
+	if len(input) == 1 {
+		return []ProjectRef{input[0]}
+	}
+	if len(input) <= 8 {
+		out := make([]ProjectRef, 0, len(input))
+		for _, project := range input {
+			if !slices.Contains(out, project) {
+				out = append(out, project)
+			}
+		}
+		return out
 	}
 	seen := make(map[ProjectRef]struct{}, len(input))
-	intersection := make([]ProjectRef, 0, len(input))
+	out := make([]ProjectRef, 0, len(input))
 	for _, project := range input {
 		if _, duplicate := seen[project]; duplicate {
 			continue
 		}
 		seen[project] = struct{}{}
+		out = append(out, project)
+	}
+	return out
+}
+
+// intersectUniqueProjectRefs intersects an already-deduplicated slice with
+// allowed, preserving input's order. When allowed is identical to input or an
+// order-preserving subsequence of input (the common case for built-in
+// authorizers), no hash map or copy is allocated.
+func intersectUniqueProjectRefs(uniqueInput, allowed []ProjectRef) []ProjectRef {
+	if len(uniqueInput) == 0 || len(allowed) == 0 {
+		return nil
+	}
+	if slices.Equal(uniqueInput, allowed) {
+		return uniqueInput
+	}
+	if isOrderedSubsequence(uniqueInput, allowed) {
+		return allowed
+	}
+	allowedSet := make(map[ProjectRef]struct{}, len(allowed))
+	for _, project := range allowed {
+		allowedSet[project] = struct{}{}
+	}
+	intersection := make([]ProjectRef, 0, min(len(uniqueInput), len(allowed)))
+	for _, project := range uniqueInput {
 		if _, accepted := allowedSet[project]; accepted {
 			intersection = append(intersection, project)
 		}
 	}
 	return intersection
+}
+
+func isOrderedSubsequence(uniqueInput, candidate []ProjectRef) bool {
+	if len(candidate) > len(uniqueInput) {
+		return false
+	}
+	i := 0
+	for _, target := range candidate {
+		for i < len(uniqueInput) && uniqueInput[i] != target {
+			i++
+		}
+		if i >= len(uniqueInput) {
+			return false
+		}
+		i++
+	}
+	return true
 }
 
 // onlyCheckedHere lists the methods whose handler checks nothing more, though

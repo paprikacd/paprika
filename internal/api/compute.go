@@ -121,15 +121,28 @@ func (s *PaprikaServer) ListCompute(ctx context.Context, req *connect.Request[pb
 	return connect.NewResponse(out), nil
 }
 
-// listComputeObjects lists the Pods of the requested namespace (all namespaces when it is empty) and every Node.
+// listComputeObjects lists the Pods of the requested namespace (all namespaces
+// when it is empty) and every Node concurrently.
 func (s *PaprikaServer) listComputeObjects(ctx context.Context, namespace string) (*corev1.PodList, *corev1.NodeList, error) {
-	var pods corev1.PodList
-	if err := s.client.List(ctx, &pods, client.InNamespace(namespace)); err != nil {
-		return nil, nil, fmt.Errorf("list compute pods: %w", err)
-	}
-	var nodes corev1.NodeList
-	if err := s.client.List(ctx, &nodes); err != nil {
-		return nil, nil, fmt.Errorf("list compute nodes: %w", err)
+	var (
+		pods  corev1.PodList
+		nodes corev1.NodeList
+	)
+	g, gCtx := errgroup.WithContext(ctx)
+	g.Go(func() error {
+		if err := s.client.List(gCtx, &pods, client.InNamespace(namespace)); err != nil {
+			return fmt.Errorf("list compute pods: %w", err)
+		}
+		return nil
+	})
+	g.Go(func() error {
+		if err := s.client.List(gCtx, &nodes); err != nil {
+			return fmt.Errorf("list compute nodes: %w", err)
+		}
+		return nil
+	})
+	if err := g.Wait(); err != nil {
+		return nil, nil, fmt.Errorf("list compute inventory: %w", err)
 	}
 	return &pods, &nodes, nil
 }
@@ -137,7 +150,7 @@ func (s *PaprikaServer) listComputeObjects(ctx context.Context, namespace string
 // projectComputePods projects the Pods of authorized namespaces. A Pod on a bridged worker registered for another
 // namespace gets no placement.
 func projectComputePods(pods []corev1.Pod, namespaces map[string]string, placements map[string]compute.Placement) []*pb.ComputePod {
-	var out []*pb.ComputePod
+	out := make([]*pb.ComputePod, 0, len(pods))
 	for i := range pods {
 		pod := &pods[i]
 		uid, allowed := namespaces[pod.Namespace]
@@ -159,8 +172,8 @@ type computeWorkerBinding struct{ node, namespaceUID string }
 // computePodAssignments returns the Nodes that run a Pod of an authorized namespace, and how many unfinished Pods of
 // each authorized namespace each Node runs.
 func computePodAssignments(pods []corev1.Pod, namespaces map[string]string) (active map[string]bool, assigned map[computeWorkerBinding]int) {
-	active = make(map[string]bool)
-	assigned = make(map[computeWorkerBinding]int)
+	active = make(map[string]bool, 8)
+	assigned = make(map[computeWorkerBinding]int, min(len(pods), 64))
 	for i := range pods {
 		pod := &pods[i]
 		uid, allowed := namespaces[pod.Namespace]
