@@ -124,6 +124,71 @@ func (f *ApplicationFilter) Normalized() ApplicationFilter {
 	}
 }
 
+// isEmpty reports whether no filter dimension is constrained.
+func (f *ApplicationFilter) isEmpty() bool {
+	return len(f.Projects) == 0 &&
+		len(f.Namespaces) == 0 &&
+		len(f.Clusters) == 0 &&
+		len(f.Stages) == 0 &&
+		len(f.Health) == 0 &&
+		len(f.Sync) == 0 &&
+		len(f.ReleaseStates) == 0 &&
+		len(f.RolloutStates) == 0 &&
+		len(f.SourceTypes) == 0
+}
+
+// idSelection represents either every application in the Snapshot (without
+// materializing a full-fleet IDSet copy) or an explicit IDSet subset.
+type idSelection struct {
+	all bool
+	ids IDSet
+}
+
+func (sel idSelection) count(s *Snapshot) int {
+	if sel.all {
+		return len(s.Applications)
+	}
+	return len(sel.ids)
+}
+
+func (sel idSelection) countUint64(s *Snapshot) uint64 {
+	if sel.all {
+		return uint64(len(s.Applications))
+	}
+	return uint64(len(sel.ids))
+}
+
+func (sel idSelection) forEach(s *Snapshot, fn func(id types.NamespacedName)) {
+	if sel.all {
+		for id := range s.Applications {
+			fn(id)
+		}
+		return
+	}
+	for id := range sel.ids {
+		fn(id)
+	}
+}
+
+func (sel idSelection) sortedIDs(s *Snapshot) []types.NamespacedName {
+	if !sel.all {
+		return sortedIDs(sel.ids)
+	}
+	keys := make([]types.NamespacedName, 0, len(s.Applications))
+	for id := range s.Applications {
+		keys = append(keys, id)
+	}
+	sort.Slice(keys, func(i, j int) bool {
+		return compareObjectKeys(keys[i], keys[j]) < 0
+	})
+	return keys
+}
+
+type searchSelection struct {
+	selection idSelection
+	matches   map[types.NamespacedName]SearchMatch
+}
+
 // FilterResult keeps the candidate identities and exact search tuples together
 // so later sorting can retain relevance without recomputing or using floats.
 type FilterResult struct {
@@ -144,23 +209,41 @@ func (s *Snapshot) FilterApplications(
 		return FilterResult{}, err
 	}
 
-	ids := searched.IDs
 	normalized := filter.Normalized()
-	ids = intersectPostings(ids, s.ByProject, normalized.Projects)
-	ids = intersectPostings(ids, s.ByNamespace, normalized.Namespaces)
-	ids = intersectPostings(ids, s.ByCluster, normalized.Clusters)
-	ids = intersectPostings(ids, s.ByStage, normalized.Stages)
-	ids = intersectPostings(ids, s.ByHealth, normalized.Health)
-	ids = intersectPostings(ids, s.BySync, normalized.Sync)
-	ids = intersectPostings(ids, s.ByRelease, normalized.ReleaseStates)
-	ids = intersectPostings(ids, s.ByRollout, normalized.RolloutStates)
-	ids = intersectPostings(ids, s.BySourceType, normalized.SourceTypes)
-
+	ids := s.applyNormalizedFilter(idSelection{ids: searched.IDs}, &normalized).ids
 	return retainFilterMatches(ids, searched.Matches), nil
 }
 
-func (s *Snapshot) authorizedSearch(scope QueryScope, search string) (FilterResult, error) {
-	authorized := unionPostings(s.ByProject, sortedProjectSet(scope.Projects))
+func (s *Snapshot) allApplicationsAuthorized(scope QueryScope) bool {
+	if len(scope.Limits) > 0 || len(scope.Projects) < len(s.ByProject) {
+		return false
+	}
+	total := 0
+	for project, ids := range s.ByProject {
+		if _, ok := scope.Projects[project]; !ok {
+			return false
+		}
+		total += len(ids)
+	}
+	return total == len(s.Applications)
+}
+
+func (s *Snapshot) authorizedIDSet(scope QueryScope) IDSet {
+	total := 0
+	for project := range scope.Projects {
+		total += len(s.ByProject[project])
+	}
+	if total == 0 {
+		return make(IDSet)
+	}
+	authorized := make(IDSet, total)
+	for project := range scope.Projects {
+		for id := range s.ByProject[project] {
+			if _, exists := s.Applications[id]; exists {
+				authorized[id] = struct{}{}
+			}
+		}
+	}
 	for project := range scope.Limits {
 		for id := range s.ByProject[project] {
 			if !scope.Authorizes(project, id.Name) {
@@ -168,6 +251,53 @@ func (s *Snapshot) authorizedSearch(scope QueryScope, search string) (FilterResu
 			}
 		}
 	}
+	return authorized
+}
+
+// authorizedSelection computes authorized candidates once per query. When
+// normalizedSearch is empty and wantMatches is false, it skips Search,
+// neutralMatches sorting, and full-fleet IDSet copying whenever all
+// applications are authorized.
+func (s *Snapshot) authorizedSelection(
+	scope QueryScope,
+	normalizedSearch string,
+	wantMatches bool,
+) (searchSelection, error) {
+	if normalizedSearch == "" && !wantMatches {
+		if s.allApplicationsAuthorized(scope) {
+			return searchSelection{selection: idSelection{all: true}}, nil
+		}
+		return searchSelection{selection: idSelection{ids: s.authorizedIDSet(scope)}}, nil
+	}
+	searched, err := s.authorizedSearch(scope, normalizedSearch)
+	if err != nil {
+		return searchSelection{}, err
+	}
+	return searchSelection{
+		selection: idSelection{ids: searched.IDs},
+		matches:   searched.Matches,
+	}, nil
+}
+
+func (s *Snapshot) applyNormalizedFilter(base idSelection, normalized *ApplicationFilter) idSelection {
+	if normalized.isEmpty() {
+		return base
+	}
+	sel := base
+	sel = intersectSelection(sel, s.ByProject, normalized.Projects)
+	sel = intersectSelection(sel, s.ByNamespace, normalized.Namespaces)
+	sel = intersectSelection(sel, s.ByCluster, normalized.Clusters)
+	sel = intersectSelection(sel, s.ByStage, normalized.Stages)
+	sel = intersectSelection(sel, s.ByHealth, normalized.Health)
+	sel = intersectSelection(sel, s.BySync, normalized.Sync)
+	sel = intersectSelection(sel, s.ByRelease, normalized.ReleaseStates)
+	sel = intersectSelection(sel, s.ByRollout, normalized.RolloutStates)
+	sel = intersectSelection(sel, s.BySourceType, normalized.SourceTypes)
+	return sel
+}
+
+func (s *Snapshot) authorizedSearch(scope QueryScope, search string) (FilterResult, error) {
+	authorized := s.authorizedIDSet(scope)
 	matches, err := s.Search(search, authorized)
 	if err != nil {
 		return FilterResult{}, err
@@ -194,29 +324,63 @@ func retainFilterMatches(ids IDSet, matches map[types.NamespacedName]SearchMatch
 	return FilterResult{IDs: ids, Matches: retained}
 }
 
+func intersectSelection[K comparable](candidates idSelection, index map[K]IDSet, selected []K) idSelection {
+	if len(selected) == 0 {
+		return candidates
+	}
+	if candidates.all {
+		if len(selected) == 1 {
+			return idSelection{ids: index[selected[0]]}
+		}
+		return idSelection{ids: unionPostings(index, selected)}
+	}
+	return idSelection{ids: intersectPostings(candidates.ids, index, selected)}
+}
+
 func intersectPostings[K comparable](candidates IDSet, index map[K]IDSet, selected []K) IDSet {
 	if len(selected) == 0 {
 		return candidates
 	}
-	return candidates.Intersect(unionPostings(index, selected))
+	if len(candidates) == 0 {
+		return make(IDSet)
+	}
+	if len(selected) == 1 {
+		return candidates.Intersect(index[selected[0]])
+	}
+	result := make(IDSet, min(len(candidates), postingSizeSum(index, selected)))
+	for id := range candidates {
+		if idInAnyPosting(id, index, selected) {
+			result[id] = struct{}{}
+		}
+	}
+	return result
+}
+
+func postingSizeSum[K comparable](index map[K]IDSet, selected []K) int {
+	total := 0
+	for _, value := range selected {
+		total += len(index[value])
+	}
+	return total
+}
+
+func idInAnyPosting[K comparable](id types.NamespacedName, index map[K]IDSet, selected []K) bool {
+	for _, value := range selected {
+		if _, ok := index[value][id]; ok {
+			return true
+		}
+	}
+	return false
 }
 
 func unionPostings[K comparable](index map[K]IDSet, selected []K) IDSet {
-	union := make(IDSet)
+	union := make(IDSet, postingSizeSum(index, selected))
 	for _, value := range selected {
 		for id := range index[value] {
 			union[id] = struct{}{}
 		}
 	}
 	return union
-}
-
-func sortedProjectSet(set ProjectSet) []ProjectKey {
-	projects := make([]ProjectKey, 0, len(set))
-	for project := range set {
-		projects = append(projects, project)
-	}
-	return sortedUniqueObjectKeys(projects)
 }
 
 func sortedUniqueObjectKeys(values []types.NamespacedName) []types.NamespacedName {

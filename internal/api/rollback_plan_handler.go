@@ -5,8 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 
 	"connectrpc.com/connect"
+	"golang.org/x/sync/errgroup"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -110,19 +112,15 @@ func (s *PaprikaServer) buildReleaseRollbackPlan(
 	selectedTarget, selectionMode, targetBlockers := chooseRollbackTarget(candidates, controllerDefault, requestedRestore)
 	blockers = append(blockers, targetBlockers...)
 
-	currentCM, currentManifests, err := s.fetchSnapshotConfigMap(ctx, current.Namespace, engine.ReleaseSnapshotName(current))
+	inputs, err := s.loadRollbackPlanInputs(ctx, current, selectedTarget)
 	if err != nil {
 		return nil, nil, err
 	}
-	restoreCM, restoreManifests, stage, loadBlockers, err := s.loadRollbackPlanInputs(ctx, current, selectedTarget)
-	if err != nil {
-		return nil, nil, err
-	}
-	blockers = append(blockers, loadBlockers...)
+	blockers = append(blockers, inputs.blockers...)
 
-	targetIdentity := buildTargetIdentity(stage, current)
-	binding := buildRollbackBinding(current, selectedTarget, restoreCM, restoreManifests, stage, selectionMode)
-	deltas, diffBlocker := computePlanDeltas(currentManifests, restoreManifests)
+	targetIdentity := buildTargetIdentity(inputs.stage, current)
+	binding := buildRollbackBinding(current, selectedTarget, inputs.restoreCM, inputs.restoreManifests, inputs.stage, selectionMode)
+	deltas, diffBlocker := computePlanDeltas(inputs.currentManifests, inputs.restoreManifests)
 	if diffBlocker != nil {
 		blockers = append(blockers, diffBlocker)
 	}
@@ -134,12 +132,12 @@ func (s *PaprikaServer) buildReleaseRollbackPlan(
 		ObservedAtUnixMs:      s.now().UTC().UnixMilli(),
 		Eligible:              len(blockers) == 0 && binding != nil,
 		SelectionMode:         selectionMode,
-		CurrentRelease:        buildReleaseIdentity(current, currentCM, currentManifests),
-		RestoreSnapshot:       buildReleaseIdentity(selectedTarget, restoreCM, restoreManifests),
+		CurrentRelease:        buildReleaseIdentity(current, inputs.currentCM, inputs.currentManifests),
+		RestoreSnapshot:       buildReleaseIdentity(selectedTarget, inputs.restoreCM, inputs.restoreManifests),
 		Target:                targetIdentity,
 		Changes:               deltas,
 		Blockers:              blockers,
-		Candidates:            s.buildCandidateSummaries(ctx, current.Namespace, candidates, controllerDefault),
+		Candidates:            s.buildCandidateSummaries(ctx, current.Namespace, candidates, controllerDefault, selectedTarget, inputs.restoreCM != nil && len(inputs.restoreManifests) > 0),
 		ScopeNotice:           rollbackScopeNotice,
 		SyncBehaviorNotice:    buildRollbackSyncNotice(syncPolicy),
 		ApplicationSyncPolicy: syncPolicy,
@@ -148,32 +146,68 @@ func (s *PaprikaServer) buildReleaseRollbackPlan(
 	return resp, &builtRollbackArtifacts{
 		binding:    binding,
 		target:     selectedTarget,
-		snapshotCM: restoreCM,
-		stage:      stage,
+		snapshotCM: inputs.restoreCM,
+		stage:      inputs.stage,
 	}, nil
+}
+
+type rollbackPlanInputs struct {
+	currentCM        *corev1.ConfigMap
+	currentManifests []byte
+	restoreCM        *corev1.ConfigMap
+	restoreManifests []byte
+	stage            *pipelinesv1alpha1.Stage
+	blockers         []*paprikav1.RollbackPlanBlocker
 }
 
 func (s *PaprikaServer) loadRollbackPlanInputs(
 	ctx context.Context,
 	current, selectedTarget *pipelinesv1alpha1.Release,
-) (restoreCM *corev1.ConfigMap, restoreManifests []byte, stage *pipelinesv1alpha1.Stage, blockers []*paprikav1.RollbackPlanBlocker, err error) {
-	var restoreBlocker *paprikav1.RollbackPlanBlocker
-	restoreCM, restoreManifests, restoreBlocker, err = s.loadRestoreSnapshot(ctx, current.Namespace, selectedTarget)
-	if err != nil {
-		return nil, nil, nil, nil, err
+) (*rollbackPlanInputs, error) {
+	var (
+		out            rollbackPlanInputs
+		restoreBlocker *paprikav1.RollbackPlanBlocker
+		stageBlocker   *paprikav1.RollbackPlanBlocker
+	)
+	g, gctx := errgroup.WithContext(ctx)
+	g.Go(func() error {
+		cm, manifests, err := s.fetchSnapshotConfigMap(gctx, current.Namespace, engine.ReleaseSnapshotName(current))
+		if err != nil {
+			return err
+		}
+		out.currentCM = cm
+		out.currentManifests = manifests
+		return nil
+	})
+	g.Go(func() error {
+		cm, manifests, blocker, err := s.loadRestoreSnapshot(gctx, current.Namespace, selectedTarget)
+		if err != nil {
+			return err
+		}
+		out.restoreCM = cm
+		out.restoreManifests = manifests
+		restoreBlocker = blocker
+		return nil
+	})
+	g.Go(func() error {
+		stage, blocker, err := s.fetchRollbackStage(gctx, current.Namespace, current.Spec.Target)
+		if err != nil {
+			return err
+		}
+		out.stage = stage
+		stageBlocker = blocker
+		return nil
+	})
+	if err := g.Wait(); err != nil {
+		return nil, fmt.Errorf("load rollback plan inputs: %w", err)
 	}
 	if restoreBlocker != nil {
-		blockers = append(blockers, restoreBlocker)
-	}
-	var stageBlocker *paprikav1.RollbackPlanBlocker
-	stage, stageBlocker, err = s.fetchRollbackStage(ctx, current.Namespace, current.Spec.Target)
-	if err != nil {
-		return nil, nil, nil, nil, err
+		out.blockers = append(out.blockers, restoreBlocker)
 	}
 	if stageBlocker != nil {
-		blockers = append(blockers, stageBlocker)
+		out.blockers = append(out.blockers, stageBlocker)
 	}
-	return restoreCM, restoreManifests, stage, blockers, nil
+	return &out, nil
 }
 
 func computePlanDeltas(currentManifests, restoreManifests []byte) ([]*paprikav1.RollbackResourceDelta, *paprikav1.RollbackPlanBlocker) {
@@ -429,24 +463,48 @@ func (s *PaprikaServer) buildCandidateSummaries(
 	namespace string,
 	candidates []*pipelinesv1alpha1.Release,
 	controllerDefault *pipelinesv1alpha1.Release,
+	selectedTarget *pipelinesv1alpha1.Release,
+	selectedRetained bool,
 ) []*paprikav1.RollbackCandidateSummary {
-	out := make([]*paprikav1.RollbackCandidateSummary, 0, len(candidates))
-	for _, c := range candidates {
+	out := make([]*paprikav1.RollbackCandidateSummary, len(candidates))
+	sem := make(chan struct{}, 8)
+	var wg sync.WaitGroup
+	for i, c := range candidates {
 		snapName := engine.ReleaseSnapshotName(c)
-		cm, manifests, err := s.fetchSnapshotConfigMap(ctx, namespace, snapName)
-		retained := err == nil && cm != nil && len(manifests) > 0
-		out = append(out, &paprikav1.RollbackCandidateSummary{
-			Name:               c.Name,
-			Uid:                string(c.UID),
-			Phase:              string(c.Status.Phase),
-			Revision:           c.Annotations[rollbackSourceRevisionAnnotation],
-			CreatedAt:          c.CreationTimestamp.Unix(),
-			SnapshotName:       snapName,
-			SnapshotRetained:   retained,
-			ControllerSelected: controllerDefault != nil && c.Name == controllerDefault.Name,
-		})
+		if selectedTarget != nil && c.Name == selectedTarget.Name {
+			out[i] = newRollbackCandidateSummary(c, snapName, selectedRetained, controllerDefault)
+			continue
+		}
+		wg.Add(1)
+		sem <- struct{}{}
+		go func(idx int, candidate *pipelinesv1alpha1.Release, name string) {
+			defer wg.Done()
+			defer func() { <-sem }()
+			cm, manifests, err := s.fetchSnapshotConfigMap(ctx, namespace, name)
+			retained := err == nil && cm != nil && len(manifests) > 0
+			out[idx] = newRollbackCandidateSummary(candidate, name, retained, controllerDefault)
+		}(i, c, snapName)
 	}
+	wg.Wait()
 	return out
+}
+
+func newRollbackCandidateSummary(
+	c *pipelinesv1alpha1.Release,
+	snapName string,
+	retained bool,
+	controllerDefault *pipelinesv1alpha1.Release,
+) *paprikav1.RollbackCandidateSummary {
+	return &paprikav1.RollbackCandidateSummary{
+		Name:               c.Name,
+		Uid:                string(c.UID),
+		Phase:              string(c.Status.Phase),
+		Revision:           c.Annotations[rollbackSourceRevisionAnnotation],
+		CreatedAt:          c.CreationTimestamp.Unix(),
+		SnapshotName:       snapName,
+		SnapshotRetained:   retained,
+		ControllerSelected: controllerDefault != nil && c.Name == controllerDefault.Name,
+	}
 }
 
 func convertRollbackResourceDeltas(changes []engine.RollbackResourceChange) []*paprikav1.RollbackResourceDelta {

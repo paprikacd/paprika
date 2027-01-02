@@ -26,11 +26,6 @@ type ApplicationPage struct {
 	Facets       []FacetBucket
 }
 
-type applicationPageEntry struct {
-	summary  ApplicationSummary
-	boundary PageBoundary
-}
-
 // QueryApplications authorizes and filters before sorting or seeking. Cursors
 // contain only deterministic tuples, so another replica or a later generation
 // can resume by seeking to the first tuple strictly after the saved boundary.
@@ -67,28 +62,23 @@ func (s *Snapshot) queryApplicationsUncached(
 	normalized *ApplicationQuery,
 	cursor string,
 ) (ApplicationPage, error) {
-	filtered, err := s.FilterApplications(scope, normalized.Filter, normalized.Search)
+	searched, err := s.authorizedSelection(scope, normalized.Search, normalized.Search != "")
 	if err != nil {
 		return ApplicationPage{}, err
 	}
-	facets, err := s.Facets(scope, normalized.Filter, normalized.Search)
-	if err != nil {
-		return ApplicationPage{}, err
-	}
+	filtered := s.applyNormalizedFilter(searched.selection, &normalized.Filter)
+	facets := s.facetsFromSelection(searched.selection, filtered, &normalized.Filter)
 
-	entries := make([]applicationPageEntry, 0, len(filtered.IDs))
-	for id := range filtered.IDs {
+	entries := make([]PageBoundary, 0, filtered.count(s))
+	filtered.forEach(s, func(id types.NamespacedName) {
 		summary := s.Applications[id]
-		entries = append(entries, applicationPageEntry{
-			summary: summary,
-			boundary: PageBoundary{
-				Key:      applicationPageKey(&summary, filtered.Matches[id]),
-				Identity: id,
-			},
+		entries = append(entries, PageBoundary{
+			Key:      applicationPageKey(&summary, searched.matches[id]),
+			Identity: id,
 		})
-	}
+	})
 	sort.Slice(entries, func(i, j int) bool {
-		return comparePageBoundaries(&entries[i].boundary, &entries[j].boundary, normalized) < 0
+		return comparePageBoundaries(&entries[i], &entries[j], normalized) < 0
 	})
 
 	start, err := seekApplicationPage(entries, normalized, cursor)
@@ -104,14 +94,15 @@ func (s *Snapshot) queryApplicationsUncached(
 		Facets:       facets,
 	}
 	for index := start; index < end; index++ {
+		summary := s.Applications[entries[index].Identity]
 		page.Applications = append(page.Applications, ApplicationQueryResult{
-			Summary:      cloneQueryApplicationSummary(&entries[index].summary),
-			Capabilities: applicationQueryCapabilities(scope, &entries[index].summary),
+			Summary:      cloneQueryApplicationSummary(&summary),
+			Capabilities: applicationQueryCapabilities(scope, &summary),
 		})
 	}
 
 	if end < len(entries) {
-		page.NextCursor, err = EncodePageCursor(*normalized, entries[end-1].boundary)
+		page.NextCursor, err = EncodePageCursor(*normalized, entries[end-1])
 		if err != nil {
 			return ApplicationPage{}, err
 		}
@@ -126,7 +117,7 @@ func applicationQueryCapabilities(scope QueryScope, app *ApplicationSummary) []C
 	return scope.ApplicationCapabilities(app)
 }
 
-func seekApplicationPage(entries []applicationPageEntry, query *ApplicationQuery, cursor string) (int, error) {
+func seekApplicationPage(entries []PageBoundary, query *ApplicationQuery, cursor string) (int, error) {
 	if cursor == "" {
 		return 0, nil
 	}
@@ -135,7 +126,7 @@ func seekApplicationPage(entries []applicationPageEntry, query *ApplicationQuery
 		return 0, err
 	}
 	return sort.Search(len(entries), func(index int) bool {
-		return comparePageBoundaries(&entries[index].boundary, &boundary, query) > 0
+		return comparePageBoundaries(&entries[index], &boundary, query) > 0
 	}), nil
 }
 

@@ -307,3 +307,38 @@ func BenchmarkMaybeSendFleetEventAudit(b *testing.B) {
 		}
 	}
 }
+
+func TestLoadRollbackPlanInputsFetchesConcurrently(t *testing.T) {
+	t.Parallel()
+
+	scheme := newParallelHandlerTestScheme(t)
+	current := &pipelinesv1alpha1.Release{
+		ObjectMeta: metav1.ObjectMeta{Namespace: "prod", Name: "rel-2", UID: "uid-2"},
+		Spec:       pipelinesv1alpha1.ReleaseSpec{Target: "prod-stage"},
+		Status:     pipelinesv1alpha1.ReleaseStatus{RenderedManifestSnapshot: "snap-2"},
+	}
+	target := &pipelinesv1alpha1.Release{
+		ObjectMeta: metav1.ObjectMeta{Namespace: "prod", Name: "rel-1", UID: "uid-1"},
+		Spec:       pipelinesv1alpha1.ReleaseSpec{Target: "prod-stage"},
+		Status:     pipelinesv1alpha1.ReleaseStatus{RenderedManifestSnapshot: "snap-1"},
+	}
+	stage := &pipelinesv1alpha1.Stage{
+		ObjectMeta: metav1.ObjectMeta{Namespace: "prod", Name: "prod-stage", UID: "uid-stage"},
+	}
+	snap1 := &corev1.ConfigMap{
+		ObjectMeta: metav1.ObjectMeta{Namespace: "prod", Name: "snap-1", UID: "uid-snap-1"},
+		Data:       map[string]string{"manifests.yaml": "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: a\n"},
+	}
+	snap2 := &corev1.ConfigMap{
+		ObjectMeta: metav1.ObjectMeta{Namespace: "prod", Name: "snap-2", UID: "uid-snap-2"},
+		Data:       map[string]string{"manifests.yaml": "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: b\n"},
+	}
+	base := fake.NewClientBuilder().WithScheme(scheme).WithObjects(current, target, stage, snap1, snap2).Build()
+	tracked := &barrierClient{Client: base, delay: 25 * time.Millisecond}
+	srv := NewPaprikaServer(tracked, nil)
+
+	inputs, err := srv.loadRollbackPlanInputs(context.Background(), current, target)
+	require.NoError(t, err)
+	require.NotNil(t, inputs.stage)
+	require.GreaterOrEqual(t, tracked.maxInFlight.Load(), int32(3))
+}

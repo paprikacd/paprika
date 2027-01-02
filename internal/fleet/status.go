@@ -85,19 +85,20 @@ func (s *Snapshot) queryStatusUncached(
 	filter *ApplicationFilter,
 	limit uint32,
 ) (Status, error) {
-	filtered, err := s.FilterApplications(scope, *filter, "")
+	searched, err := s.authorizedSelection(scope, "", false)
 	if err != nil {
 		return Status{}, err
 	}
+	filtered := s.applyNormalizedFilter(searched.selection, filter)
 
 	result := Status{
 		Generation: s.Generation,
-		Total:      uint64(len(filtered.IDs)),
+		Total:      filtered.countUint64(s),
 		Health:     newHealthStatusBuckets(),
 		Sync:       newSyncStatusBuckets(),
 	}
-	attention := make([]attentionEntry, 0, len(filtered.IDs))
-	for id := range filtered.IDs {
+	attention := make([]attentionEntry, 0, min(filtered.count(s), int(limit)*2+16))
+	filtered.forEach(s, func(id types.NamespacedName) {
 		summary := s.Applications[id]
 		result.Health[statusHealthBucket(summary.Health)]++
 		result.Sync[statusSyncBucket(summary.Sync)]++
@@ -105,7 +106,7 @@ func (s *Snapshot) queryStatusUncached(
 		if needsAttention(&entry) {
 			attention = append(attention, entry)
 		}
-	}
+	})
 
 	sort.Slice(attention, func(left, right int) bool {
 		return compareAttention(&attention[left], &attention[right]) < 0

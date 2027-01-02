@@ -156,19 +156,17 @@ func (s *Snapshot) queryMapUncached(
 	sizeMetric SizeMetric,
 	weights WeightReader,
 ) (FleetMap, error) {
-	filtered, err := s.FilterApplications(scope, *filter, normalizedSearch)
+	searched, err := s.authorizedSelection(scope, normalizedSearch, false)
 	if err != nil {
 		return FleetMap{}, err
 	}
-	facets, err := s.Facets(scope, *filter, normalizedSearch)
-	if err != nil {
-		return FleetMap{}, err
-	}
+	filtered := s.applyNormalizedFilter(searched.selection, filter)
+	facets := s.facetsFromSelection(searched.selection, filtered, filter)
 	selector := newTargetFilterSelector(filter)
 
 	grouped := make(map[mapGroupKey][]FleetMapNode)
 	labels := make(map[mapGroupKey]string)
-	for _, id := range sortedIDs(filtered.IDs) {
+	for _, id := range filtered.sortedIDs(s) {
 		application := s.Applications[id]
 		targets := uniqueStageTargets(application.Targets)
 		current := currentStageTarget(&application, targets)
@@ -188,7 +186,7 @@ func (s *Snapshot) queryMapUncached(
 
 	result := FleetMap{
 		Roots:      make([]FleetMapNode, 0, len(keys)),
-		Total:      uint64(len(filtered.IDs)),
+		Total:      filtered.countUint64(s),
 		Generation: s.Generation,
 		Facets:     facets,
 	}
@@ -490,6 +488,9 @@ func currentStageTarget(application *ApplicationSummary, targets []StageTargetSu
 // are authoritative dedupe keys; legacy targets without one dedupe by their
 // complete stage/cluster/ring identity.
 func uniqueStageTargets(source []StageTargetSummary) []StageTargetSummary {
+	if len(source) <= 1 {
+		return source
+	}
 	targets := append([]StageTargetSummary(nil), source...)
 	sort.Slice(targets, func(i, j int) bool { return stageTargetLess(&targets[i], &targets[j]) })
 	seen := make(map[string]struct{}, len(targets))

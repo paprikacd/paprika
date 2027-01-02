@@ -8,6 +8,7 @@ import (
 	"reflect"
 	"slices"
 	"strings"
+	"sync"
 
 	"connectrpc.com/connect"
 	"github.com/pmezard/go-difflib/difflib"
@@ -72,11 +73,7 @@ func (s *PaprikaServer) GetArtifactComposer(
 
 	chain := s.collectArtifactPromotionChain(ctx, &app)
 	sharedArtifact := extractSharedComposerArtifact(&app, chain)
-
-	targets := make([]*paprikav1.ArtifactTargetManifestSummary, 0, len(chain))
-	for i := range chain {
-		targets = append(targets, s.buildArtifactTargetSummary(ctx, &chain[i], sharedArtifact))
-	}
+	targets := s.buildArtifactTargetSummaries(ctx, chain, sharedArtifact)
 
 	return connect.NewResponse(&paprikav1.GetArtifactComposerResponse{
 		State:             paprikav1.DataState_DATA_STATE_OK,
@@ -87,6 +84,28 @@ func (s *PaprikaServer) GetArtifactComposer(
 		BindingNotice:     engine.ArtifactBindingNotice,
 		PublicationNotice: engine.ArtifactPublicationNotice,
 	}), nil
+}
+
+func (s *PaprikaServer) buildArtifactTargetSummaries(
+	ctx context.Context,
+	chain []pipelinesv1alpha1.Application,
+	sharedArtifact *paprikav1.VersionedArtifactIdentity,
+) []*paprikav1.ArtifactTargetManifestSummary {
+	targets := make([]*paprikav1.ArtifactTargetManifestSummary, len(chain))
+	if len(chain) == 1 {
+		targets[0] = s.buildArtifactTargetSummary(ctx, &chain[0], sharedArtifact)
+		return targets
+	}
+	var wg sync.WaitGroup
+	wg.Add(len(chain))
+	for i := range chain {
+		go func(idx int) {
+			defer wg.Done()
+			targets[idx] = s.buildArtifactTargetSummary(ctx, &chain[idx], sharedArtifact)
+		}(i)
+	}
+	wg.Wait()
+	return targets
 }
 
 // ReviewArtifactPublication validates candidate shared artifact identity,

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"connectrpc.com/connect"
@@ -133,13 +134,23 @@ func (s *PaprikaServer) buildDeploymentPreflight(
 	rawManifests := s.loadPreflightManifestBytes(ctx, app, release)
 	syncObjs, declaredHooks, parseErr := engine.PartitionPreflightManifests(rawManifests, resolved.targetNamespace)
 
-	localFindings, enforcedPolicyFails := s.evaluatePreflightLocalPolicies(ctx, app, rawManifests, resolved.targetNamespace)
-
 	canRead := preflightCanReadTarget(resolved)
 	canAdmit := canRead && req.IncludeAdmission && callerCanWrite
+
+	var (
+		localFindings       []*paprikav1.PreflightPolicyFinding
+		enforcedPolicyFails int
+		wg                  sync.WaitGroup
+	)
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		localFindings, enforcedPolicyFails = s.evaluatePreflightLocalPolicies(ctx, app, rawManifests, resolved.targetNamespace)
+	}()
 	entries, admCounts := s.evaluatePreflightResources(
 		ctx, app, resolved, syncObjs, canRead, canAdmit, req.IncludeAdmission, callerCanWrite,
 	)
+	wg.Wait()
 
 	caps := s.computePreflightCapabilities(
 		ctx, app, resolved, declaredHooks, req.IncludeAdmission, callerCanWrite, admCounts,

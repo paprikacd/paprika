@@ -84,7 +84,7 @@ type matrixCellKey struct {
 type matrixCellAccumulator struct {
 	applicationCount uint64
 	targetCount      uint64
-	health           map[Health]uint64
+	health           [7]uint64
 	resourceWeight   uint64
 	requestRate      float64
 	requestComplete  bool
@@ -142,14 +142,12 @@ func (s *Snapshot) queryMatrixUncached(
 	sizeMetric SizeMetric,
 	weights WeightReader,
 ) (FleetMatrix, error) {
-	filtered, err := s.FilterApplications(scope, *filter, normalizedSearch)
+	searched, err := s.authorizedSelection(scope, normalizedSearch, false)
 	if err != nil {
 		return FleetMatrix{}, err
 	}
-	facets, err := s.Facets(scope, *filter, normalizedSearch)
-	if err != nil {
-		return FleetMatrix{}, err
-	}
+	filtered := s.applyNormalizedFilter(searched.selection, filter)
+	facets := s.facetsFromSelection(searched.selection, filtered, filter)
 
 	rowLabels := make(map[matrixAxisKey]string)
 	columnLabels := make(map[matrixAxisKey]string)
@@ -157,7 +155,7 @@ func (s *Snapshot) queryMatrixUncached(
 	selector := newTargetFilterSelector(filter)
 	targetMode := isTargetMatrixDimension(query.RowGroup) || isTargetMatrixDimension(query.ColumnGroup)
 
-	for _, id := range sortedIDs(filtered.IDs) {
+	for _, id := range filtered.sortedIDs(s) {
 		application := s.Applications[id]
 		targets := uniqueStageTargets(application.Targets)
 		if targetMode {
@@ -175,7 +173,7 @@ func (s *Snapshot) queryMatrixUncached(
 
 	result := buildFleetMatrix(
 		rowLabels, columnLabels, cells, sizeMetric,
-		uint64(len(filtered.IDs)), s.Generation,
+		filtered.countUint64(s), s.Generation,
 	)
 	result.Facets = facets
 	return result, nil
@@ -300,11 +298,26 @@ func matrixAccumulator(
 		return current
 	}
 	created := &matrixCellAccumulator{
-		health:          make(map[Health]uint64),
 		requestComplete: true,
 	}
 	cells[*key] = created
 	return created
+}
+
+func orderedHealthBucketsFromArray(counts *[7]uint64) []HealthBucket {
+	n := 0
+	for i := range counts {
+		if counts[i] > 0 {
+			n++
+		}
+	}
+	buckets := make([]HealthBucket, 0, n)
+	for i, count := range counts {
+		if count > 0 {
+			buckets = append(buckets, HealthBucket{Health: Health(i), Count: count}) // #nosec G115 -- i is bounded to [0,6]
+		}
+	}
+	return buckets
 }
 
 func addMatrixTargetWeight(
@@ -372,7 +385,7 @@ func buildFleetMatrix(
 			ColumnID:         matrixAxisStableID(&key.column),
 			ApplicationCount: aggregate.applicationCount,
 			TargetCount:      aggregate.targetCount,
-			Health:           orderedHealthBuckets(aggregate.health),
+			Health:           orderedHealthBucketsFromArray(&aggregate.health),
 			ResourceWeight:   aggregate.resourceWeight,
 		}
 		if sizeMetric == SizeMetricRequestRate {
